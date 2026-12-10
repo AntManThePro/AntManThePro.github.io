@@ -2,7 +2,7 @@
    App-shell cache so the app opens from the home screen and
    still works after the first visit, even with a weak signal.
    Bump CACHE_NAME when you ship a new version of index.html. */
-const CACHE_NAME = 'nexus-duct-v2';
+const CACHE_NAME = 'nexus-duct-v2-1-2';
 const APP_SHELL = [
   './',
   './index.html',
