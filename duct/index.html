@@ -15,9 +15,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png"/>
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/favicon-512.png"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
-<title>NEXUS Duct As-Built v2.1.1 — Field Kernel</title>
+<title>NEXUS Duct As-Built v2.1.2 — Field Kernel</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" integrity="sha384-KrOocIA+lZcNUz2MDavnT/FuX+CbTREJihUi0bp8QUSwhE2AkGTNpv2b7yMbBkx5" crossorigin="anonymous"></script>
 <style>
   :root{
     --g:#00ff87;--c:#60efff;--p:#ff0080;--y:#ffcc00;--bg:#0a0a0f;
@@ -38,6 +38,9 @@
   button.tool.on{border-color:var(--g);color:var(--g);box-shadow:0 0 0 1px #00ff8733,0 0 16px #00ff8722}
   #boardWrap{position:relative;border:1px dashed #1e3a2f;border-radius:10px;overflow:hidden;background:#07070b;touch-action:none;-webkit-user-select:none;user-select:none}
   #board{width:100%;height:min(70vh,720px);min-height:480px;background:#07070b;display:block;cursor:crosshair;touch-action:none}
+  /* v2.1.2: short viewports (phone landscape, e.g. 844x390) — shrink the map so the −/FIT/+ zoom bar stays on screen */
+  @media (max-height:600px){ #board{height:max(200px, calc(100vh - 150px));height:max(200px, calc(100dvh - 150px));min-height:0} }
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.act:focus-within{outline:2px solid var(--c);outline-offset:2px}
   #zoomBar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}
   #photoCanvas{width:100%;height:auto;display:block;background:#07070b;border:1px dashed #1e3a2f;border-radius:10px;touch-action:none;cursor:crosshair}
   #zoomBar button{min-width:40px;min-height:36px;background:#0c0c12cc;border:1px solid #2a3d34;color:#00ff87;border-radius:8px;font-weight:800}
@@ -105,7 +108,7 @@
     <span class="chip" id="libChip">0 SITES</span>
     <span class="chip" id="scoreChip">COMPLIANCE —</span>
     <span class="chip warn">FIELD AS-BUILT ≠ PERMIT SET</span>
-    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.1.1</span>
+    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.1.2</span>
     <button class="chip" id="btnTutorial" style="cursor:pointer">▶ TUTORIAL</button>
   </div>
 
@@ -124,17 +127,17 @@
     <section class="card p-3 mb-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-2">SITE / JOB</div>
       <div class="grid sm:grid-cols-2 gap-2">
-        <div><label>Legal / DBA</label><input id="name" placeholder="Restaurant name"/></div>
-        <div><label>Address</label><input id="address" placeholder="Street, City"/></div>
-        <div><label>AHJ / Inspector</label><input id="ahj" placeholder="Fire marshal / AHJ"/></div>
-        <div><label>Tech / Crew</label><input id="tech" placeholder="Your name"/></div>
-        <div><label>Hood count</label><input id="hoodCount" type="number" value="1" min="1"/></div>
-        <div><label>Fan type</label><select id="fanType"><option value="Upblast">Upblast — roof, curb, hinge</option><option value="Utility">Utility set — belt-drive cabinet fan</option><option value="Inline">Inline — mid-duct, no curb</option><option value="Industrial">Industrial — high-temp / heavy-duty</option><option value="Unknown">Unknown</option></select>
+        <div><label for="name">Legal / DBA</label><input id="name" placeholder="Restaurant name"/></div>
+        <div><label for="address">Address</label><input id="address" placeholder="Street, City"/></div>
+        <div><label for="ahj">AHJ / Inspector</label><input id="ahj" placeholder="Fire marshal / AHJ"/></div>
+        <div><label for="tech">Tech / Crew</label><input id="tech" placeholder="Your name"/></div>
+        <div><label for="hoodCount">Hood count</label><input id="hoodCount" type="number" value="1" min="1"/></div>
+        <div><label for="fanType">Fan type</label><select id="fanType"><option value="Upblast">Upblast — roof, curb, hinge</option><option value="Utility">Utility set — belt-drive cabinet fan</option><option value="Inline">Inline — mid-duct, no curb</option><option value="Industrial">Industrial — high-temp / heavy-duty</option><option value="Unknown">Unknown</option></select>
           <div id="fanTypeHelp" class="text-[11px] text-[#7aa89a] mt-1"></div></div>
-        <div><label>Site ID</label><input id="siteId" placeholder="e.g. from link #site=…" autocomplete="off"/></div>
-        <div><label>Asset ID (this exhaust system)</label><input id="assetId" placeholder="e.g. #asset=…" autocomplete="off"/></div>
-        <div><label>Fan ID</label><input id="fanId" placeholder="e.g. #fan=…" autocomplete="off"/></div>
-        <div class="sm:col-span-2"><label>Notes</label><textarea id="notes" rows="2" placeholder="Access issues, solid fuel, grease buildup..."></textarea></div>
+        <div><label for="siteId">Site ID</label><input id="siteId" placeholder="e.g. from link #site=…" autocomplete="off"/></div>
+        <div><label for="assetId">Asset ID (this exhaust system)</label><input id="assetId" placeholder="e.g. #asset=…" autocomplete="off"/></div>
+        <div><label for="fanId">Fan ID</label><input id="fanId" placeholder="e.g. #fan=…" autocomplete="off"/></div>
+        <div class="sm:col-span-2"><label for="notes">Notes</label><textarea id="notes" rows="2" placeholder="Access issues, solid fuel, grease buildup..."></textarea></div>
       </div>
       <div id="prefillNote" class="prefill-note"></div>
     </section>
@@ -150,7 +153,7 @@
     <section class="card p-3 mb-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-1">DESCRIBE THE RUN — WORDS DRAW THE MAP</div>
       <p class="text-[11px] text-[#7aa89a] mb-2">Type naturally. Auto-corrects common terms, synonyms, and light misspellings. "main hood 10ft then 40 feet of duct to the upblast" works.</p>
-      <textarea id="describe" rows="4" placeholder="Example: Main line hood 12 ft, 30 feet horizontal, two story rise, then 8 ft to the upblast fan. Access panels every 12 ft."></textarea>
+      <textarea id="describe" aria-label="Describe the run" rows="4" placeholder="Example: Main line hood 12 ft, 30 feet horizontal, two story rise, then 8 ft to the upblast fan. Access panels every 12 ft."></textarea>
       <div class="flex gap-2 mt-2 flex-wrap">
         <button class="act" id="btnDescribe">DRAW FROM WORDS</button>
         <button class="ghost" id="btnSample">LOAD SAMPLE</button>
@@ -160,9 +163,9 @@
     <section class="card p-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-2">MEASURED DUCT PIECES</div>
       <div class="grid grid-cols-3 gap-2">
-        <div><label>Type</label><select id="pieceType"><option>Horizontal</option><option>Vertical</option><option>45° Slant</option><option>90° Turn</option></select></div>
-        <div><label>Length (ft)</label><input id="pieceLen" type="number" value="10" min="1"/></div>
-        <div><label>Panels</label><input id="piecePanels" type="number" value="1" min="0"/></div>
+        <div><label for="pieceType">Type</label><select id="pieceType"><option>Horizontal</option><option>Vertical</option><option>45° Slant</option><option>90° Turn</option></select></div>
+        <div><label for="pieceLen">Length (ft)</label><input id="pieceLen" type="number" value="10" min="1"/></div>
+        <div><label for="piecePanels">Panels</label><input id="piecePanels" type="number" value="1" min="0"/></div>
       </div>
       <button class="act mt-2" id="btnAddPiece">ADD MEASURED PIECE</button>
       <div id="pieceList" class="mt-2 text-sm"></div>
@@ -259,11 +262,11 @@
     <section class="card p-3 mb-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-2">CALIBRATION — THE PART THAT MAKES IT REAL</div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label>Known reference length (ft)</label><input id="photoRefFt" type="number" min="0.1" step="0.1" value="4"/></div>
+        <div><label for="photoRefFt">Known reference length (ft)</label><input id="photoRefFt" type="number" min="0.1" step="0.1" value="4"/></div>
         <div class="flex items-end"><button class="act w-full" type="button" id="photoSetScale">SET SCALE FROM 2 TAPS</button></div>
       </div>
       <div id="photoScale" class="text-sm text-cyan-300 mt-2">Not calibrated yet. In CALIBRATE mode, tap the two ends of your reference object first.</div>
-      <label>Piece type for measured segments</label>
+      <label for="photoPieceType">Piece type for measured segments</label>
       <select id="photoPieceType"><option>Horizontal</option><option>Vertical</option><option>45° Slant</option><option>90° Turn</option></select>
       <div id="photoMeasures" class="text-sm mt-2"></div>
       <div class="flex gap-2 flex-wrap mt-2 no-print">
@@ -294,7 +297,7 @@
 </div>
 
 <!-- Tutorial Modal -->
-<div class="modal" id="tutorialModal">
+<div class="modal" id="tutorialModal" role="dialog" aria-modal="true" aria-label="NEXUS Duct tutorial">
   <div class="modal-box">
     <div class="flex justify-between items-center mb-3">
       <div class="text-lg font-black glow">NEXUS DUCT TUTORIAL</div>
@@ -311,7 +314,7 @@
 
 <script>
 // ========== DUCT CORE v2.1 (pure functions: graph, layout, sketch, migration, evidence) ==========
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const DuctCore = (() => {
   const MAP_VERSION = 2;
   const ORIENTS = ['horizontal','vertical','sloped'];
@@ -497,7 +500,10 @@ const DuctCore = (() => {
           if (k >= 2) { x = v.x + (i < k / 2 ? -1 : 1) * len; y = v.y + Math.floor(i / 2) * 40; }
           else x = v.x - len;
         } else if (e.orientation === 'sloped') { x = v.x - len * 0.7; y = v.y + len * 0.7; }
-        else { x = v.x + (k > 1 ? (i - (k - 1) / 2) * 150 : 0); y = v.y + len; }
+        else if (k > 1) {
+          // v2.1.2: several vertical segments into one node (collars below a tee): spread them in x at ~half the rise, so each riser is the long leg and the jog into the target is short
+          const gap = Math.max(56, Math.min(150, L(e) * 0.5)); x = v.x + (i - (k - 1) / 2) * gap; y = v.y + len;
+        } else { x = v.x + (k > 1 ? (i - (k - 1) / 2) * 150 : 0); y = v.y + len; }
         sx += x; sy += y;
       });
       pos.set(id, { x: sx / os.length, y: sy / os.length });
@@ -683,10 +689,42 @@ const DuctCore = (() => {
   }
 
   // ---- evidence export duct.evidence/1 (real data only)
+  // percent-decode that never throws: malformed sequences (e.g. "100%", "%E0%A4%A") fall back to the raw text
+  function safeDecode(v){ const t = String(v == null ? '' : v); try { return decodeURIComponent(t); } catch (e) { return t; } }
   function parseHash(h){
-    const out = {}; const s = String(h || '').replace(/^#/, '');
-    s.split('&').forEach(kv => { if (!kv) return; const i = kv.indexOf('='); const k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)).trim(); const v = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')).trim(); if (['site','fan','asset'].includes(k) && v) out[k] = v.slice(0, 120); });
+    const out = {};
+    try {
+      const s = String(h || '').replace(/^#/, '');
+      s.split('&').forEach(kv => { if (!kv) return; const i = kv.indexOf('='); const k = safeDecode(i < 0 ? kv : kv.slice(0, i)).trim(); const v = i < 0 ? '' : safeDecode(kv.slice(i + 1).replace(/\+/g, ' ')).trim(); if (['site','fan','asset'].includes(k) && v) out[k] = v.slice(0, 120); });
+    } catch (e) { return {}; }
     return out;
+  }
+  // local calendar date (the tech's clock), for file names only; exportedAt stays ISO UTC
+  function localDateStr(d){ d = d || new Date(); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  // ---- evidence content hash: SHA-256 over canonical JSON (keys sorted, arrays in order) of the body without contentHash
+  function canonical(v){
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function evidenceBody(o){ const b = Object.assign({}, o); delete b.contentHash; return b; }
+  async function sha256Hex(text){
+    const c = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto.subtle : null;
+    if (!c) return null;
+    const buf = await c.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function withContentHash(ev){
+    const hex = await sha256Hex(canonical(evidenceBody(ev)));
+    if (hex) ev.contentHash = { algorithm: 'SHA-256', over: 'canonical JSON (sorted keys) of this object without contentHash, UTF-8', value: hex };
+    return ev;
+  }
+  // 'ok' | 'mismatch' | 'none' (no hash in file) | 'unavailable' (no Web Crypto, e.g. non-secure context)
+  async function verifyContentHash(o){
+    if (!o || !o.contentHash || !o.contentHash.value) return 'none';
+    const hex = await sha256Hex(canonical(evidenceBody(o)));
+    if (!hex) return 'unavailable';
+    return hex === String(o.contentHash.value).toLowerCase() ? 'ok' : 'mismatch';
   }
   const r1 = n => Math.round(n * 10) / 10;
   function buildEvidence(g, meta){
@@ -756,7 +794,7 @@ const DuctCore = (() => {
     return err;
   }
 
-  return { MAP_VERSION, ORIENTS, FAN_TYPES, FAN_LABEL, PCU_SIDES, PCU_PRESETS, normFanType, isFan, isInlineFan, isTerminalFan, isPassThrough, cleanStages, uid, parseFt, orientFromText, orientFromVector, migrate, serialize, node, ins, outs, addEdge, removeNode, reverseEdge, topo, analyze, reachesFan, tidy, rdp, proj, convertSketch, placeLabels, overlap, scoreView, parseHash, buildEvidence, validateEvidence };
+  return { MAP_VERSION, ORIENTS, FAN_TYPES, FAN_LABEL, PCU_SIDES, PCU_PRESETS, normFanType, isFan, isInlineFan, isTerminalFan, isPassThrough, cleanStages, uid, parseFt, orientFromText, orientFromVector, migrate, serialize, node, ins, outs, addEdge, removeNode, reverseEdge, topo, analyze, reachesFan, tidy, rdp, proj, convertSketch, placeLabels, overlap, scoreView, parseHash, buildEvidence, validateEvidence, safeDecode, localDateStr, canonical, withContentHash, verifyContentHash, sha256Hex };;
 })();
 
 // ========== STATE ==========
@@ -872,12 +910,58 @@ function nodeBox(n){ let [w,h] = NODE_BOX[n.type] || [24,24]; if (n.type === 'ho
   if (n.type === 'fan') { [w,h] = FAN_BOX[fanKind(n)]; }
   if ((n.type === 'pcu' || (n.type === 'fan' && fanKind(n) === 'inline')) && !n.gid && isVertAng(flowAng(n))) { const t = w; w = h; h = t; } return { x: n.x - w/2, y: n.y - h/2, w, h }; }
 // attach points: a vertical segment leaves a wide node (hood) straight up under its target, same idea for horizontals
+function insideBoxX(n, x, margin){ const b = nodeBox(n); return x >= b.x + margin && x <= b.x + b.w - margin; }
+function insideBoxY(n, y, margin){ const b = nodeBox(n); return y >= b.y + margin && y <= b.y + b.h - margin; }
 function edgePts(a, b, e){
   let A = { x: a.x, y: a.y }, B = { x: b.x, y: b.y };
   const ba = nodeBox(a), bb = nodeBox(b);
   if (e.orientation === 'vertical') { if (Math.abs(a.x - b.x) < ba.w / 2 - 4) A.x = b.x; else if (Math.abs(a.x - b.x) < bb.w / 2 - 4) B.x = a.x; }
   if (e.orientation === 'horizontal') { if (Math.abs(a.y - b.y) < ba.h / 2 - 2) A.y = b.y; else if (Math.abs(a.y - b.y) < bb.h / 2 - 2) B.y = a.y; }
   return [A, B];
+}
+// v2.1.2: an H/V segment whose ends are offset is drawn as an orthogonal route, so a segment tagged V never draws as a diagonal.
+//   vertical:   'jog@target' = straight up from the source's x, then a short H jog into the target's side (collars below a tee);
+//               'jog@source' = short H jog out of the source's side, then straight up into the target (tee splitting, up into a fan).
+//   horizontal: mirrored. Sloped / unset edges stay straight.
+const TOL = 3;
+function routeStyle(a, b, e){
+  const o = e.orientation; if (o !== 'vertical' && o !== 'horizontal') return null;
+  const [A, B] = edgePts(a, b, e);
+  const off = o === 'vertical' ? Math.abs(A.x - B.x) : Math.abs(A.y - B.y);
+  const along = o === 'vertical' ? Math.abs(A.y - B.y) : Math.abs(A.x - B.x);
+  if (off <= TOL || along <= TOL) return null;
+  const ins = n => state.edges.filter(x => x.to === n.id).length, outs = n => state.edges.filter(x => x.from === n.id).length;
+  const term = n => n.type === 'fan' && DuctCore.isTerminalFan(n);
+  if (o === 'vertical') {
+    const srcCanJog = insideBoxX(a, B.x, 6), tgtCanJog = insideBoxX(b, A.x, 6);
+    if (tgtCanJog && (b.type === 'tee' || ins(b) >= 2) && !term(b)) return 'jog@target';
+    if (srcCanJog && (term(b) || a.type === 'tee' || outs(a) >= 2)) return 'jog@source';
+    if (tgtCanJog) return 'jog@target';
+    return 'mid';
+  }
+  const srcCanJog = insideBoxY(a, B.y, 4), tgtCanJog = insideBoxY(b, A.y, 4);
+  if (tgtCanJog && (b.type === 'tee' || ins(b) >= 2) && !term(b)) return 'jog@target';
+  if (srcCanJog && (term(b) || a.type === 'tee' || outs(a) >= 2)) return 'jog@source';
+  if (tgtCanJog) return 'jog@target';
+  return 'mid';
+}
+function edgeRoute(a, b, e){
+  const [A, B] = edgePts(a, b, e);
+  const st = routeStyle(a, b, e);
+  if (!st) return [A, B];
+  if (e.orientation === 'vertical') {
+    if (st === 'jog@target') return [A, { x: A.x, y: B.y }, B];
+    if (st === 'jog@source') return [A, { x: B.x, y: A.y }, B];
+    const my = Math.round((A.y + B.y) / 2); return [A, { x: A.x, y: my }, { x: B.x, y: my }, B];
+  }
+  if (st === 'jog@target') return [A, { x: B.x, y: A.y }, B];
+  if (st === 'jog@source') return [A, { x: A.x, y: B.y }, B];
+  const mx = Math.round((A.x + B.x) / 2); return [A, { x: mx, y: A.y }, { x: mx, y: B.y }, B];
+}
+function routeLeg(pts){   // index of the longest leg (for arrow + label); a single-point route returns 0
+  let bi = 0, bl = -1;
+  for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y); if (l > bl + 1) { bl = l; bi = i; } }
+  return bi;
 }
 let lastLabelBoxes = [];
 function hitNode(x, y, list, padPx){
@@ -895,8 +979,8 @@ function hitEdge(x, y, nodes, edges){
   edges.forEach(e => {
     const a = nodes.find(n => n.id === e.from || n.gid === e.from), b = nodes.find(n => n.id === e.to || n.gid === e.to);
     if (!a || !b) return;
-    const [A, B] = (a.gid || b.gid) ? [a, b] : edgePts(a, b, e);
-    const d = DuctCore.proj({x, y}, A, B).d;
+    const pts = (a.gid || b.gid) ? [a, b] : edgeRoute(a, b, e);
+    let d = Infinity; for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, DuctCore.proj({x, y}, pts[i], pts[i+1]).d);
     if (d < bd) { bd = d; best = e; }
   });
   return best;
@@ -977,14 +1061,15 @@ function drawFan(n, stroke){
   }
   ctx.restore();
 }
-const STAGE_COLORS = ['#60efff', '#00ff87', '#ffcc00', '#ff0080', '#b79cff', '#ff9d4d'];
+const STAGE_COLORS = ['#60efff', '#00ff87', '#ffcc00', '#ff0080'];   // NEXUS palette only; neighbours never share a colour, stages are numbered
 function drawPcu(n, stroke){
   const k = 1 / cam.s, st = (n.filterStages || []).slice(0, 6);
   ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(flowAng(n)); ctx.lineWidth = 2 * k;
   ctx.fillStyle = '#0a1a22'; ctx.strokeStyle = stroke; ctx.fillRect(-38, -22, 76, 44); ctx.strokeRect(-38, -22, 76, 44);
   const w = 68, x0 = -34;
   if (!st.length) { ctx.setLineDash([4 * k, 4 * k]); ctx.strokeStyle = '#7aa89a'; ctx.strokeRect(x0, -16, w, 32); ctx.setLineDash([]); }
-  else st.forEach((s, i) => { const cw = w / st.length; ctx.fillStyle = STAGE_COLORS[i % STAGE_COLORS.length]; ctx.globalAlpha = .38; ctx.fillRect(x0 + i * cw + 1, -16, cw - 2, 32); ctx.globalAlpha = 1; ctx.strokeStyle = STAGE_COLORS[i % STAGE_COLORS.length]; ctx.lineWidth = 1.5 * k; ctx.strokeRect(x0 + i * cw + 1, -16, cw - 2, 32); });
+  else st.forEach((s, i) => { const cw = w / st.length; const ci = (st.length > 1 && i === st.length - 1 && i % 4 === 0) ? 1 : i % 4; ctx.fillStyle = STAGE_COLORS[ci]; ctx.globalAlpha = .38; ctx.fillRect(x0 + i * cw + 1, -16, cw - 2, 32); ctx.globalAlpha = 1; ctx.strokeStyle = STAGE_COLORS[ci];
+    if (cw >= 12) { ctx.save(); ctx.fillStyle = '#e8fff4'; ctx.font = 'bold ' + (9 * k) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x0 + i * cw + cw / 2, 0); ctx.restore(); } ctx.lineWidth = 1.5 * k; ctx.strokeRect(x0 + i * cw + 1, -16, cw - 2, 32); });
   ctx.strokeStyle = '#60efff'; ctx.lineWidth = 2 * k;
   [-46, 46].forEach(x => { const d = x < 0 ? 1 : 1; ctx.beginPath(); ctx.moveTo(x - 4, -5); ctx.lineTo(x + 2, 0); ctx.lineTo(x - 4, 5); ctx.stroke(); });   // flow in / out
   ctx.restore();
@@ -995,9 +1080,11 @@ function drawEdge(a, b, e, alpha, ghost){
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.strokeStyle = ghost ? '#ff0080' : (selEdge === e.id ? '#ffffff' : st[0]);
   ctx.lineWidth = st[1] / cam.s; ctx.setLineDash((ghost ? [8, 6] : st[2]).map(v => v / cam.s));
-  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  const pts = Array.isArray(a) ? a : [a, b];
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
   ctx.setLineDash([]);
-  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  const li = routeLeg(pts), p0 = pts[li], p1 = pts[li + 1];
+  const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2, ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
   ctx.translate(mx, my); ctx.rotate(ang); ctx.fillStyle = ghost ? '#ff0080' : '#00ff87';
   const k = 1 / cam.s; ctx.beginPath(); ctx.moveTo(8 * k, 0); ctx.lineTo(-6 * k, -6 * k); ctx.lineTo(-6 * k, 6 * k); ctx.fill();
   ctx.restore();
@@ -1029,11 +1116,11 @@ function draw(){
   }
   // edges
   const byId = new Map(state.nodes.map(n => [n.id, n]));
-  state.edges.forEach(e => { const a = byId.get(e.from), b = byId.get(e.to); if (a && b) { const [A, B] = edgePts(a, b, e); drawEdge(A, B, e, 1, false); } });
+  state.edges.forEach(e => { const a = byId.get(e.from), b = byId.get(e.to); if (a && b) drawEdge(edgeRoute(a, b, e), null, e, 1, false); });
   // ghosts (convert-sketch proposal)
   if (ghosts) {
     const gmap = new Map(ghosts.nodes.map(n => [n.gid, n]));
-    ghosts.edges.forEach(e => { const a = gmap.get(e.from), b = gmap.get(e.to); if (a && b) drawEdge(a, b, e, e.rejected || a.rejected || b.rejected ? .18 : .85, true); });
+    ghosts.edges.forEach(e => { const a = gmap.get(e.from), b = gmap.get(e.to); if (a && b) drawEdge(edgeRoute(a, b, e), null, e, e.rejected || a.rejected || b.rejected ? .18 : .85, true); });
     ghosts.nodes.forEach(n => {
       if (n.existing) return;
       drawShape(n, '#ff0080', n.rejected ? .2 : .6);
@@ -1054,10 +1141,10 @@ function draw(){
   const obstacles = state.nodes.map(nodeBox).map(b => ({ x: b.x - 3 / cam.s, y: b.y - 3 / cam.s, w: b.w + 6 / cam.s, h: b.h + 6 / cam.s }));
   if (ghosts) ghosts.nodes.forEach(n => obstacles.push(nodeBox(n)));
   // segment lines are soft obstacles too, so labels sit beside the duct, not on it
-  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const [a, b] = edgePts(a0, b0, e); const L = Math.hypot(b.x - a.x, b.y - a.y), st = 14 / cam.s, r = 3 / cam.s; for (let d = st; d < L - st / 2; d += st) { const t = d / L; obstacles.push({ x: a.x + (b.x - a.x) * t - r, y: a.y + (b.y - a.y) * t - r, w: 2 * r, h: 2 * r }); } });
+  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const rp = edgeRoute(a0, b0, e), li = routeLeg(rp), a = rp[li], b = rp[Math.min(li + 1, rp.length - 1)]; const L = Math.hypot(b.x - a.x, b.y - a.y), st = 14 / cam.s, r = 3 / cam.s; for (let d = st; d < L - st / 2; d += st) { const t = d / L; obstacles.push({ x: a.x + (b.x - a.x) * t - r, y: a.y + (b.y - a.y) * t - r, w: 2 * r, h: 2 * r }); } });
   const items = [];
   state.nodes.forEach(n => { const b = nodeBox(n); items.push({ text: NODE_LABEL(n), ax: n.x, ay: n.y, pad: b.w / 2, padY: b.h / 2, color: n.type === 'hood' ? '#ff7ab8' : '#e8fff4', w: ctx.measureText(NODE_LABEL(n)).width + 6 / cam.s, h: fs + 4 / cam.s }); });
-  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const [a, b] = edgePts(a0, b0, e); const t = edgeLabel(e); items.push({ text: t, ax: (a.x + b.x) / 2, ay: (a.y + b.y) / 2, pad: 4 / cam.s, padY: 4 / cam.s, color: e.lengthFt == null ? '#ffcc00' : '#60efff', w: ctx.measureText(t).width + 6 / cam.s, h: fs + 4 / cam.s }); });
+  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const rp = edgeRoute(a0, b0, e), li = routeLeg(rp), a = rp[li], b = rp[Math.min(li + 1, rp.length - 1)]; const t = edgeLabel(e); items.push({ text: t, ax: (a.x + b.x) / 2, ay: (a.y + b.y) / 2, pad: 4 / cam.s, padY: 4 / cam.s, color: e.lengthFt == null ? '#ffcc00' : '#60efff', w: ctx.measureText(t).width + 6 / cam.s, h: fs + 4 / cam.s }); });
   (state.notes || []).forEach(nt => items.push({ text: nt.text, ax: nt.x, ay: nt.y, pad: 2 / cam.s, padY: 2 / cam.s, color: '#ffffff', note: true, w: ctx.measureText(nt.text).width + 8 / cam.s, h: fs + 6 / cam.s }));
   const placed = DuctCore.placeLabels(items, obstacles, 1 / cam.s);
   lastLabelBoxes = placed.map(p => p.box);
@@ -1291,7 +1378,7 @@ function renderInspector(){
     const a = DuctCore.node(state, e.from), b = DuctCore.node(state, e.to);
     box.innerHTML = `<div class="text-xs tracking-widest text-cyan-300">SEGMENT · ${esc(a ? NODE_LABEL(a) : '?')} → ${esc(b ? NODE_LABEL(b) : '?')}</div>
       <div class="row"><span class="text-[11px] text-[#7aa89a]">Orientation</span><span class="seg">${DuctCore.ORIENTS.map(o => `<button class="ghost${e.orientation === o ? ' on' : ''}" data-ori="${o}">${o.toUpperCase()}</button>`).join('')}</span></div>
-      <div class="row"><label style="margin:0">Length (ft, tape)</label><input id="insLen" type="number" inputmode="decimal" min="0" step="0.5" value="${e.lengthFt != null ? e.lengthFt : ''}" placeholder="not measured" style="width:140px"/>
+      <div class="row"><label for="insLen" style="margin:0">Length (ft, tape)</label><input id="insLen" type="number" inputmode="decimal" min="0" step="0.5" value="${e.lengthFt != null ? e.lengthFt : ''}" placeholder="not measured" style="width:140px"/>
       <button class="ghost" id="insRev">REVERSE</button><button class="ghost" id="insSnap">SNAP TO ORIENTATION</button><button class="ghost" id="insDelE" style="color:#ff0080">DELETE</button></div>
       ${e.lengthInferred ? '<div class="text-[10px] text-[#ffcc00] mt-1">Length came from an old map label — confirm with a tape.</div>' : ''}`;
     box.style.display = 'block';
@@ -1305,19 +1392,19 @@ function renderInspector(){
   if (n) {
     const types = ['hood','appliance','collar','tee','elbow','duct','panel','roof','fan','pcu'];
     box.innerHTML = `<div class="text-xs tracking-widest text-cyan-300">NODE · ${esc(NODE_LABEL(n))}${sel.length === 2 ? ' <span class="text-[#7aa89a]">(A→B selected: CONNECT SELECTED links them)</span>' : ''}</div>
-      <div class="row"><label style="margin:0">Type</label><select id="insType" style="width:150px">${types.map(t => `<option${t === n.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <label style="margin:0">Label</label><input id="insLabel" value="${esc(n.label)}" style="width:170px"/></div>
+      <div class="row"><label for="insType" style="margin:0">Type</label><select id="insType" style="width:150px">${types.map(t => `<option${t === n.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <label for="insLabel" style="margin:0">Label</label><input id="insLabel" value="${esc(n.label)}" style="width:170px"/></div>
       ${n.type === 'collar' ? `<div class="row"><span class="text-[11px] text-[#7aa89a]">Side (facing the hood)</span><span class="seg"><button class="ghost${n.side === 'L' ? ' on' : ''}" data-side="L">LEFT</button><button class="ghost${n.side === 'R' ? ' on' : ''}" data-side="R">RIGHT</button><button class="ghost${!n.side ? ' on' : ''}" data-side="">UNSET</button></span></div>` : ''}
-      ${n.type === 'fan' ? `<div class="row"><label style="margin:0">Fan type</label><select id="insFanType" style="width:260px">${DuctCore.FAN_TYPES.map(t => `<option value="${t}"${t === fanKind(n) ? ' selected' : ''}>${esc(DuctCore.FAN_LABEL[t])}</option>`).join('')}</select></div>
-        ${fanKind(n) === 'inline' ? `<div class="row"><label style="margin:0">Access panels both sides</label><select id="insPanels" style="width:170px"><option value=""${n.panelsBothSides == null ? ' selected' : ''}>not checked</option><option value="yes"${n.panelsBothSides === true ? ' selected' : ''}>yes</option><option value="no"${n.panelsBothSides === false ? ' selected' : ''}>no</option></select><span class="text-[11px] text-[#7aa89a]">Inline: in the duct, no curb. Flow in AND out.</span></div>` : ''}
-        <div class="row"><label style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="${fanKind(n) === 'industrial' ? 'custom / high-temp details' : 'optional'}" style="width:260px"/></div>` : ''}
+      ${n.type === 'fan' ? `<div class="row"><label for="insFanType" style="margin:0">Fan type</label><select id="insFanType" style="width:260px">${DuctCore.FAN_TYPES.map(t => `<option value="${t}"${t === fanKind(n) ? ' selected' : ''}>${esc(DuctCore.FAN_LABEL[t])}</option>`).join('')}</select></div>
+        ${fanKind(n) === 'inline' ? `<div class="row"><label for="insPanels" style="margin:0">Access panels both sides</label><select id="insPanels" style="width:170px"><option value=""${n.panelsBothSides == null ? ' selected' : ''}>not checked</option><option value="yes"${n.panelsBothSides === true ? ' selected' : ''}>yes</option><option value="no"${n.panelsBothSides === false ? ' selected' : ''}>no</option></select><span class="text-[11px] text-[#7aa89a]">Inline: in the duct, no curb. Flow in AND out.</span></div>` : ''}
+        <div class="row"><label for="insNote" style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="${fanKind(n) === 'industrial' ? 'custom / high-temp details' : 'optional'}" style="width:260px"/></div>` : ''}
       ${n.type === 'pcu' ? `<div class="row"><span class="text-[11px] text-[#7aa89a]">Filter stages — tap to add, in flow order</span></div>
         <div class="row">${DuctCore.PCU_PRESETS.map(p => `<button class="ghost" data-stage="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>
-        <div class="row"><input id="insStageTxt" placeholder="other stage (plain label)" maxlength="40" style="width:200px"/><button class="ghost" id="insStageAdd">ADD</button></div>
+        <div class="row"><input id="insStageTxt" aria-label="Other filter stage" placeholder="other stage (plain label)" maxlength="40" style="width:200px"/><button class="ghost" id="insStageAdd">ADD</button></div>
         <div class="row" id="stageList">${(n.filterStages || []).map((s, i) => `<span class="stage-chip">${i + 1}. ${esc(s)}<button data-up="${i}" aria-label="move earlier">▲</button><button data-del="${i}" aria-label="remove">✕</button></span>`).join('') || '<span class="text-[11px] text-[#ffcc00]">No stages listed yet (nothing is auto-filled).</span>'}</div>
         <div class="row"><span class="text-[11px] text-[#7aa89a]">Service / access side</span><span class="seg">${[['L','LEFT'],['R','RIGHT'],['front','FRONT'],['rear','REAR'],['top','TOP'],['','UNSET']].map(([v, t]) => `<button class="ghost${(n.serviceSide || '') === v ? ' on' : ''}" data-svc="${v}">${t}</button>`).join('')}</span></div>
-        <div class="row"><label style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="optional" style="width:260px"/></div>` : ''}
-      <div class="row"><label style="margin:0">Photo ref</label><input id="insPhoto" value="${esc((n.photoRefs || []).join(', '))}" placeholder="e.g. IMG_2041.HEIC" style="width:200px"/>
+        <div class="row"><label for="insNote" style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="optional" style="width:260px"/></div>` : ''}
+      <div class="row"><label for="insPhoto" style="margin:0">Photo ref</label><input id="insPhoto" value="${esc((n.photoRefs || []).join(', '))}" placeholder="e.g. IMG_2041.HEIC" style="width:200px"/>
       <button class="ghost" id="insDelN" style="color:#ff0080">DELETE NODE</button></div>`;
     box.style.display = 'block';
     $('insType').onchange = ev => { pushHist(); n.type = ev.target.value; if (n.type === 'collar' && !('side' in n)) n.side = null; if (n.type === 'fan') setFanType(n, DuctCore.normFanType(n.fanType) || 'unknown'); if (n.type === 'pcu') { n.filterStages = DuctCore.cleanStages(n.filterStages); if (!('serviceSide' in n)) n.serviceSide = null; } changed(); };
@@ -1561,20 +1648,21 @@ function evidenceMeta(){
   const photos = window.__ductPhotoRef ? [Object.assign({ source: 'photo-intel' }, window.__ductPhotoRef)] : [];
   return { siteId: m.siteId || null, assetId: m.assetId || null, fanId: m.fanId || null, name: m.name || null, address: m.address || null, ahj: m.ahj || null, tech: m.tech || null, fanType: m.fanType || null, hoodCount: m.hoodCount || null, photos };
 }
-$('btnEvidence').onclick = () => {
+$('btnEvidence').onclick = async () => {
   if (state.demo) { alert('Demo / sample data is never exported. Turn DEMO off first.'); return; }
   let ev; try { ev = DuctCore.buildEvidence(state, evidenceMeta()); } catch (err) { alert(err.message); return; }
   const errs = DuctCore.validateEvidence(ev);
   if (errs.length) { alert('Export blocked — schema check failed:\n' + errs.join('\n')); return; }
   if (!ev.system.nodes.length && !confirm('The map is empty. Export an empty evidence file anyway?')) return;
+  try { await DuctCore.withContentHash(ev); } catch (e) { /* export without a hash rather than fail */ }
   const tag = (ev.site.id || 'site').replace(/[^a-z0-9_-]+/gi, '-');
-  download(`duct-evidence-${tag}-${ev.exportedAt.slice(0, 10)}.json`, ev);
+  download(`duct-evidence-${tag}-${DuctCore.localDateStr(new Date())}.json`, ev);
 };
 $('btnPrint').onclick = () => window.print();
 
 // ========== URL HASH PREFILL (#site=...&fan=...&asset=...) ==========
 function applyHash(){
-  const h = DuctCore.parseHash(location.hash);
+  let h = {}; try { h = DuctCore.parseHash(location.hash) || {}; } catch (e) { console.warn('URL hash ignored (could not parse)'); }
   const map = { site: 'siteId', fan: 'fanId', asset: 'assetId' }, got = [];
   Object.keys(map).forEach(k => { if (h[k]) { $(map[k]).value = h[k]; got.push(k + ' ' + h[k]); } });
   $('prefillNote').textContent = got.length ? 'Prefilled from link: ' + got.join(' · ') : '';
@@ -1625,9 +1713,10 @@ $('tutPrev').onclick = () => { step = Math.max(step - 1, 0); showTut(); };
 })();
 
 // ========== SELF-TEST (?selftest=1) — pure checks, never touches saved data ==========
-function runDuctSelfTest(){
+async function runDuctSelfTest(){
   const C = DuctCore, R = [];
-  const T = (name, fn) => { try { const v = fn(); R.push({ name, ok: v === true, detail: v === true ? '' : String(v) }); } catch (e) { R.push({ name, ok: false, detail: e.message }); } };
+  const pend = [];
+  const T = (name, fn) => { try { const v = fn(); if (v && typeof v.then === 'function') { pend.push(v.then(x => R.push({ name, ok: x === true, detail: x === true ? '' : String(x) }), e => R.push({ name, ok: false, detail: e.message }))); return; } R.push({ name, ok: v === true, detail: v === true ? '' : String(v) }); } catch (e) { R.push({ name, ok: false, detail: e.message }); } };
   const sketchSystem = () => {
     const g = C.migrate({ mapVersion: 2, nodes: [
       { id: 'h', type: 'hood', x: 0, y: 0 }, { id: 'cl', type: 'collar', side: 'L', x: 0, y: 0 }, { id: 'cr', type: 'collar', side: 'R', x: 0, y: 0 },
@@ -1779,6 +1868,32 @@ function runDuctSelfTest(){
     const g2 = C.migrate({ nodes: [{ id: 'p', type: 'pcu' }], edges: [] }); const ev2 = C.buildEvidence(g2, {});
     return (JSON.stringify(ev2.system.nodes[0].filterStages) === '[]' && ev2.system.nodes[0].serviceSide === null) ? true : 'empty PCU must export [] (nothing auto-filled)';
   });
+
+  T('URL hash: malformed % sequences never throw (raw fallback)', () => {
+    const bad = ['#site=100%', '#site=%E0%A4%A', '#%&fan=F1', '#site=%zz&asset=A1', '#', '', null];
+    for (const h of bad) C.parseHash(h);
+    const a = C.parseHash('#site=100%&fan=F1'); if (a.site !== '100%' || a.fan !== 'F1') return 'fallback ' + JSON.stringify(a);
+    const b = C.parseHash('#site=KEC%2D1&asset=A%201'); if (b.site !== 'KEC-1' || b.asset !== 'A 1') return 'normal decode broken';
+    return true;
+  });
+  T('evidence: SHA-256 contentHash added, verifies, detects edits', async () => {
+    const g = sketchSystem(); const ev = C.buildEvidence(g, { siteId: 'S', now: '2026-12-09T20:30:00.000Z' });
+    await C.withContentHash(ev);
+    if (!ev.contentHash) return 'no Web Crypto';
+    if (ev.contentHash.algorithm !== 'SHA-256' || !/^[0-9a-f]{64}$/.test(ev.contentHash.value)) return 'bad hash field';
+    const abc = await C.sha256Hex('abc'); if (abc !== 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad') return 'sha256("abc") mismatch';
+    const shuffled = JSON.parse(JSON.stringify(ev)); const re = {}; Object.keys(shuffled).reverse().forEach(k => re[k] = shuffled[k]);
+    if ((await C.verifyContentHash(re)) !== 'ok') return 'key order changed the hash';
+    const tam = JSON.parse(JSON.stringify(ev)); tam.system.edges[0].lengthFt = 99; if ((await C.verifyContentHash(tam)) !== 'mismatch') return 'edit not detected';
+    const none = JSON.parse(JSON.stringify(ev)); delete none.contentHash; if ((await C.verifyContentHash(none)) !== 'none') return 'none';
+    return C.validateEvidence(ev).length === 0 ? true : 'schema rejects contentHash';
+  });
+  T('file name date: local calendar date, not UTC', () => {
+    const d = new Date(2026, 11, 9, 23, 30); const v = C.localDateStr(d);
+    return v === '2026-12-09' ? true : 'got ' + v;
+  });
+  
+  await Promise.all(pend);
   const pass = R.filter(r => r.ok).length;
   window.__ductSelfTest = { pass, total: R.length, results: R };
   console.log('DUCT SELFTEST ' + (pass === R.length ? 'PASS' : 'FAIL') + ' ' + pass + '/' + R.length);
