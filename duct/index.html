@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png"/>
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/favicon-512.png"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
-<title>NEXUS Duct As-Built v2 — Field Kernel</title>
+<title>NEXUS Duct As-Built v2.1.1 — Field Kernel</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
 <style>
@@ -53,6 +53,35 @@
   .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal.on{display:flex}
   .modal-box{background:#111118;border:1px solid var(--g);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+  /* v2.1 additions */
+  button.tool,button.ghost,button.act,.tab,#zoomBar button,.demo-toggle{min-height:44px}
+  button.tool{min-width:44px;padding:8px 10px}
+  #zoomBar button{min-width:44px;min-height:44px}
+  #btnTutorial{min-height:44px;padding:4px 12px;border-radius:12px}
+  .inspector,.ghost-panel{margin-top:8px;border:1px solid #2a3d34;border-radius:10px;padding:10px;background:#0c0c12}
+  .ghost-panel{border-color:var(--p);background:#14070e}
+  .inspector .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+  .inspector input,.inspector select{max-width:100%;min-height:44px}
+  .seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+  .seg button{min-width:44px}
+  .seg button.on{border-color:var(--g);color:var(--g)}
+  .demo-zone{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dashed #4a3d10;border-radius:10px;padding:8px}
+  .demo-toggle{background:#161208;border:1px solid var(--y);color:var(--y);border-radius:8px;padding:6px 12px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+  .demo-toggle.on{background:var(--y);color:#141000}
+  .demo-badge{border:1px solid currentColor;border-radius:999px;padding:1px 8px;font-size:10px;letter-spacing:.14em}
+  #demoBanner{display:none;background:var(--y);color:#141000;font-weight:900;letter-spacing:.14em;text-align:center;font-size:11px;padding:6px;border-radius:8px;margin-bottom:8px}
+  body.demo #demoBanner{display:block}
+  #selftestBox{position:fixed;inset:auto 8px 8px 8px;max-height:60vh;overflow:auto;z-index:60;background:#0b0b12;border:1px solid var(--c);border-radius:12px;padding:12px;font-size:12px}
+  #selftestBox .ok{color:var(--g)} #selftestBox .no{color:var(--p)}
+  .prefill-note{color:var(--c);font-size:11px;margin-top:6px}
+  label.act{min-height:44px;display:inline-flex;align-items:center}
+  #toolBar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:2px}
+  #toolBar button{flex:0 0 auto}
+  @media (min-width:900px){#toolBar{flex-wrap:wrap;overflow-x:visible}}
+  .flag.info{border-color:#1d4d56;background:#08161a}
+  #fanPicker{margin-bottom:6px;display:none;gap:4px;flex-wrap:wrap}
+  .stage-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:4px 6px 4px 12px;margin:2px;min-height:44px}
+  .stage-chip button{min-width:44px;min-height:44px;background:transparent;border:0;color:var(--p);font-weight:900}
   @media print{.no-print{display:none !important} .page{display:block !important}}
 </style>
 </head>
@@ -76,9 +105,11 @@
     <span class="chip" id="libChip">0 SITES</span>
     <span class="chip" id="scoreChip">COMPLIANCE —</span>
     <span class="chip warn">FIELD AS-BUILT ≠ PERMIT SET</span>
+    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.1.1</span>
     <button class="chip" id="btnTutorial" style="cursor:pointer">▶ TUTORIAL</button>
   </div>
 
+  <div id="demoBanner" class="no-print">DEMO / SAMPLE MODE — DATA ON SCREEN IS NOT A REAL SITE · NOT SAVED · NOT EXPORTED</div>
   <div class="tabs no-print">
     <button class="tab on" data-page="setup">1 · SETUP</button>
     <button class="tab" data-page="describe">2 · DESCRIBE / MEASURE</button>
@@ -98,9 +129,14 @@
         <div><label>AHJ / Inspector</label><input id="ahj" placeholder="Fire marshal / AHJ"/></div>
         <div><label>Tech / Crew</label><input id="tech" placeholder="Your name"/></div>
         <div><label>Hood count</label><input id="hoodCount" type="number" value="1" min="1"/></div>
-        <div><label>Fan type</label><select id="fanType"><option>Upblast</option><option>Utility</option><option>Inline</option><option>Unknown</option></select></div>
+        <div><label>Fan type</label><select id="fanType"><option value="Upblast">Upblast — roof, curb, hinge</option><option value="Utility">Utility set — belt-drive cabinet fan</option><option value="Inline">Inline — mid-duct, no curb</option><option value="Industrial">Industrial — high-temp / heavy-duty</option><option value="Unknown">Unknown</option></select>
+          <div id="fanTypeHelp" class="text-[11px] text-[#7aa89a] mt-1"></div></div>
+        <div><label>Site ID</label><input id="siteId" placeholder="e.g. from link #site=…" autocomplete="off"/></div>
+        <div><label>Asset ID (this exhaust system)</label><input id="assetId" placeholder="e.g. #asset=…" autocomplete="off"/></div>
+        <div><label>Fan ID</label><input id="fanId" placeholder="e.g. #fan=…" autocomplete="off"/></div>
         <div class="sm:col-span-2"><label>Notes</label><textarea id="notes" rows="2" placeholder="Access issues, solid fuel, grease buildup..."></textarea></div>
       </div>
+      <div id="prefillNote" class="prefill-note"></div>
     </section>
     <section class="card p-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-2">ASSET = ONE EXHAUST SYSTEM</div>
@@ -136,27 +172,48 @@
   <!-- MAP -->
   <div class="page" id="page-map">
     <section class="card p-3">
-      <div class="flex items-center justify-between mb-2">
-        <div class="text-xs tracking-widest text-cyan-300">SYSTEM MAP · CANVAS</div>
-        <div class="text-[10px] text-[#7aa89a]">Tap tool → tap canvas. Freehand for sketches.</div>
+      <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
+        <div class="text-xs tracking-widest text-cyan-300">SYSTEM MAP · GRAPH</div>
+        <div class="text-[10px] text-[#7aa89a]" id="mapHint">Pick a tool, tap the canvas. Drag empty space to pan, pinch to zoom.</div>
       </div>
       <div class="flex flex-wrap gap-1 mb-2" id="toolBar"></div>
+      <div id="fanPicker" class="seg" aria-label="Fan type"></div>
       <div id="boardWrap">
-        <canvas id="board" width="1600" height="1100"></canvas>
+        <canvas id="board" width="1600" height="1100" aria-label="System map canvas"></canvas>
         <div id="zoomBar">
-          <button id="zOut">−</button>
+          <button id="zOut" aria-label="Zoom out">−</button>
           <button id="zFit">FIT</button>
-          <button id="zIn">+</button>
+          <button id="zIn" aria-label="Zoom in">+</button>
         </div>
       </div>
+      <div id="ghostPanel" class="ghost-panel" style="display:none">
+        <div id="ghostInfo" class="text-sm mb-2"></div>
+        <div class="flex flex-wrap gap-1">
+          <button class="act" id="btnGhostAccept">ACCEPT PROPOSAL</button>
+          <button class="ghost" id="btnGhostReject">DISCARD ALL</button>
+        </div>
+      </div>
+      <div id="inspector" class="inspector" style="display:none"></div>
       <div class="flex flex-wrap gap-1 mt-2">
         <button class="ghost" id="btnConnect">CONNECT LAST TWO</button>
+        <button class="ghost" id="btnConnectSel">CONNECT SELECTED A→B</button>
         <button class="ghost" id="btnReverse">REVERSE FLOW</button>
         <button class="ghost" id="btnUndo">UNDO</button>
+        <button class="ghost" id="btnTidy">TIDY LAYOUT</button>
         <button class="ghost" id="btnClear">CLEAR MAP</button>
-        <button class="ghost" id="btnDemo">LOAD DEMO</button>
-        <button class="tool" id="btnFreehand">FREEHAND ON</button>
       </div>
+      <div class="flex flex-wrap gap-1 mt-1">
+        <button class="tool" id="btnFreehand">FREEHAND ON</button>
+        <button class="ghost" id="btnConvert">CONVERT SKETCH</button>
+        <button class="ghost" id="btnSketchView">SKETCH: SHOW</button>
+        <button class="ghost" id="btnClearSketch">CLEAR SKETCH</button>
+      </div>
+      <div class="demo-zone mt-2">
+        <button class="demo-toggle" id="btnDemoToggle" aria-pressed="false"><span class="demo-badge">DEMO / SAMPLE</span> <span id="demoState">OFF</span></button>
+        <button class="ghost" id="btnDemo" style="display:none">LOAD DEMO</button>
+        <span class="text-[10px] text-[#7aa89a]" id="demoNote">Demo data lives in its own sandbox. It is badged, never saved to the library, and never exported.</span>
+      </div>
+      <div id="graphStatus" class="text-[11px] text-cyan-300 mt-2"></div>
     </section>
   </div>
 
@@ -178,6 +235,7 @@
       <div class="flex gap-2 flex-wrap mb-3">
         <button class="act" id="btnSave">SAVE SITE</button>
         <button class="ghost" id="btnExport">EXPORT JSON</button>
+        <button class="ghost" id="btnEvidence">EXPORT EVIDENCE (duct.evidence/1)</button>
         <button class="ghost" id="btnPrint">PRINT / PDF PACKET</button>
       </div>
       <div id="libList"></div>
@@ -252,20 +310,478 @@
 </div>
 
 <script>
+// ========== DUCT CORE v2.1 (pure functions: graph, layout, sketch, migration, evidence) ==========
+const APP_VERSION = '2.1.1';
+const DuctCore = (() => {
+  const MAP_VERSION = 2;
+  const ORIENTS = ['horizontal','vertical','sloped'];
+  const PX_PER_FT = 6;
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  // ---- equipment types
+  const FAN_TYPES = ['upblast','utility','inline','industrial','unknown'];
+  const FAN_LABEL = { upblast: 'Upblast — roof, curb, hinge', utility: 'Utility set — belt-drive cabinet fan', inline: 'Inline — mid-duct, no curb', industrial: 'Industrial — high-temp / heavy-duty', unknown: 'Unknown' };
+  const PCU_SIDES = ['L','R','front','rear','top'];
+  const PCU_PRESETS = ['Pre-filter','Bag/HEPA','Carbon/odor','ESP','UV'];
+  function normFanType(v){
+    if (v == null || v === '') return null;
+    const t = String(v).trim().toLowerCase();
+    if (/^up\s?blast/.test(t)) return 'upblast';
+    if (/^utility/.test(t)) return 'utility';
+    if (/^in-?line/.test(t)) return 'inline';
+    if (/^industrial|^high/.test(t)) return 'industrial';
+    return 'unknown';
+  }
+  const isFan = n => !!n && n.type === 'fan';
+  const isInlineFan = n => isFan(n) && normFanType(n.fanType) === 'inline';
+  const isTerminalFan = n => isFan(n) && !isInlineFan(n);          // discharge fan: upblast / utility / industrial / unknown
+  const isPassThrough = n => !!n && (n.type === 'pcu' || isInlineFan(n));
+  const cleanStages = a => (Array.isArray(a) ? a : []).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean).slice(0, 12);
+
+  function parseFt(label){
+    const m = String(label||'').match(/(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|')/i);
+    return m ? +m[1] : null;
+  }
+  function orientFromText(t){
+    t = String(t||'').toLowerCase();
+    if (/vert|rise|riser|stor|stack/.test(t)) return 'vertical';
+    if (/slant|slope|45/.test(t)) return 'sloped';
+    if (/horiz|\brun\b/.test(t)) return 'horizontal';
+    return null;
+  }
+  function orientFromVector(dx, dy){
+    if (!dx && !dy) return null;
+    const a = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
+    const d = Math.min(a, 180 - a);
+    if (d <= 20) return 'horizontal';
+    if (d >= 70) return 'vertical';
+    return 'sloped';
+  }
+
+  // ---- migration: v1 (linear list, edges {from,to}) -> v2 graph. Nothing is dropped.
+  function migrate(raw){
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const out = {
+      mapVersion: MAP_VERSION,
+      nodes: [], edges: [],
+      pieces: Array.isArray(src.pieces) ? src.pieces.map(p => Object.assign({}, p)) : [],
+      freehandPaths: Array.isArray(src.freehandPaths) ? src.freehandPaths.filter(Array.isArray).map(p => p.map(q => ({x:+q.x||0, y:+q.y||0}))) : [],
+      notes: Array.isArray(src.notes) ? src.notes.map(n => Object.assign({}, n)) : [],
+      demo: !!src.demo
+    };
+    if (src.mapVersion !== MAP_VERSION) out.migratedFrom = src.mapVersion || 1;
+    else if (src.migratedFrom) out.migratedFrom = src.migratedFrom;
+    const seen = new Set();
+    (Array.isArray(src.nodes) ? src.nodes : []).forEach(n => {
+      if (!n || typeof n !== 'object') return;
+      let id = n.id != null ? String(n.id) : 'n' + uid();
+      if (seen.has(id)) { const nid = id + '_' + uid().slice(0,3); id = nid; }
+      seen.add(id);
+      const node = Object.assign({}, n, { id, type: n.type || 'duct', x: +n.x || 0, y: +n.y || 0, label: n.label != null ? String(n.label) : String(n.type || 'node') });
+      if (node.type === 'collar' && node.side !== 'L' && node.side !== 'R') node.side = null;
+      if (node.type === 'fan') {
+        const raw = node.fanType, ft = normFanType(raw);
+        node.fanType = ft;                                   // old 'Upblast'/'Utility'/'Inline'/'Unknown' -> lowercase keys; missing stays null (treated as unknown, never invented)
+        if (raw != null && ft === 'unknown' && String(raw).trim().toLowerCase() !== 'unknown') node.fanTypeRaw = String(raw);
+        if (ft === 'inline') delete node.curb;               // inline fans are never on a curb
+        if (ft === 'inline') node.panelsBothSides = node.panelsBothSides === true ? true : node.panelsBothSides === false ? false : null;
+      }
+      if (node.type === 'pcu') { node.filterStages = cleanStages(node.filterStages); node.serviceSide = PCU_SIDES.includes(node.serviceSide) ? node.serviceSide : null; }
+      out.nodes.push(node);
+    });
+    const byId = new Map(out.nodes.map(n => [n.id, n]));
+    (Array.isArray(src.edges) ? src.edges : []).forEach(e => {
+      if (!e || typeof e !== 'object') return;
+      const edge = Object.assign({}, e, { id: e.id ? String(e.id) : 'e' + uid(), from: String(e.from), to: String(e.to) });
+      const a = byId.get(edge.from), b = byId.get(edge.to);
+      if (!ORIENTS.includes(edge.orientation)) {
+        let g = b ? orientFromText(b.label) : null;
+        if (!g && a && b) g = orientFromVector(b.x - a.x, b.y - a.y);
+        edge.orientation = g || null;
+        if (g) edge.orientationInferred = true;
+      }
+      if (edge.lengthFt === undefined) {
+        const ft = (b && b.type === 'duct') ? parseFt(b.label) : null;
+        edge.lengthFt = ft;
+        if (ft != null) edge.lengthInferred = true;
+      } else if (edge.lengthFt != null) {
+        edge.lengthFt = +edge.lengthFt;
+        if (!(edge.lengthFt >= 0)) edge.lengthFt = null;
+      }
+      out.edges.push(edge);
+    });
+    return out;
+  }
+  function serialize(g){
+    return JSON.parse(JSON.stringify({ mapVersion: MAP_VERSION, nodes: g.nodes, edges: g.edges, pieces: g.pieces || [], freehandPaths: g.freehandPaths || [], notes: g.notes || [], demo: !!g.demo, migratedFrom: g.migratedFrom }));
+  }
+
+  // ---- graph
+  const node = (g, id) => g.nodes.find(n => n.id === id);
+  const ins = (g, id) => g.edges.filter(e => e.to === id);
+  const outs = (g, id) => g.edges.filter(e => e.from === id);
+  function addEdge(g, from, to, props){
+    if (from === to) return null;
+    const a = node(g, from), b = node(g, to);
+    if (!a || !b) return null;
+    if (g.edges.some(e => (e.from === from && e.to === to))) return null;
+    const e = Object.assign({ id: 'e' + uid(), from, to, orientation: orientFromVector(b.x - a.x, b.y - a.y), lengthFt: null }, props || {});
+    if (a.demo || b.demo) e.demo = true;
+    g.edges.push(e);
+    return e;
+  }
+  function removeNode(g, id){
+    g.nodes = g.nodes.filter(n => n.id !== id);
+    g.edges = g.edges.filter(e => e.from !== id && e.to !== id);
+  }
+  function reverseEdge(e){ const t = e.from; e.from = e.to; e.to = t; }
+  function topo(g){
+    const ids = g.nodes.map(n => n.id), set = new Set(ids);
+    const indeg = new Map(ids.map(i => [i, 0]));
+    const valid = g.edges.filter(e => set.has(e.from) && set.has(e.to));
+    valid.forEach(e => indeg.set(e.to, indeg.get(e.to) + 1));
+    const q = ids.filter(i => indeg.get(i) === 0), order = [];
+    while (q.length) {
+      const i = q.shift(); order.push(i);
+      valid.filter(e => e.from === i).forEach(e => { indeg.set(e.to, indeg.get(e.to) - 1); if (indeg.get(e.to) === 0) q.push(e.to); });
+    }
+    return { order, cyclic: order.length !== ids.length };
+  }
+  function reachesFan(g, id, seen){
+    seen = seen || new Set();
+    if (seen.has(id)) return false; seen.add(id);
+    const n = node(g, id); if (isTerminalFan(n)) return true;      // flow ends at a discharge fan; PCU / inline fans pass through
+    return outs(g, id).some(e => reachesFan(g, e.to, seen));
+  }
+  function analyze(g){
+    const t = topo(g);
+    const fans = g.nodes.filter(isFan), terminals = fans.filter(isTerminalFan), inlineFans = fans.filter(isInlineFan), pcus = g.nodes.filter(n => n.type === 'pcu');
+    const passIssues = g.nodes.filter(n => isPassThrough(n) && (ins(g, n.id).length || outs(g, n.id).length) && (!ins(g, n.id).length || !outs(g, n.id).length));
+    const discharge = !fans.length ? 'no-fan' : (terminals.length ? 'ok' : 'no-discharge');
+    const merges = g.nodes.filter(n => ins(g, n.id).length >= 2);
+    const sources = g.nodes.filter(n => ['hood','collar','appliance'].includes(n.type));
+    const notToFan = t.cyclic ? [] : sources.filter(n => (ins(g,n.id).length || outs(g,n.id).length) && !reachesFan(g, n.id));
+    const orphans = g.nodes.filter(n => !ins(g, n.id).length && !outs(g, n.id).length);
+    const fanOut = terminals.filter(f => outs(g, f.id).length);
+    const total = { horizontal: 0, vertical: 0, sloped: 0, unknownLength: 0, unsetOrientation: 0 };
+    g.edges.forEach(e => {
+      if (!e.orientation) total.unsetOrientation++;
+      if (e.lengthFt == null) total.unknownLength++;
+      else if (e.orientation) total[e.orientation] += e.lengthFt;
+    });
+    return { cyclic: t.cyclic, fans, terminals, inlineFans, pcus, passIssues, discharge, merges, notToFan, orphans, fanOut, total };
+  }
+
+  // ---- auto-layout: hood at bottom, roof line, fan on top. Uses orientation + length.
+  function tidy(g){
+    const t = topo(g);
+    if (t.cyclic) return { ok: false, reason: 'Flow has a loop. Reverse an edge so everything flows to the fan.' };
+    const linked = new Set(); g.edges.forEach(e => { linked.add(e.from); linked.add(e.to); });
+    const pos = new Map();
+    const touchesEquip = e => isPassThrough(node(g, e.from)) || isPassThrough(node(g, e.to)) || isTerminalFan(node(g, e.to));
+    const L = e => { const m = touchesEquip(e) ? 130 : 70; return e.lengthFt > 0 ? Math.max(m, Math.min(300, e.lengthFt * PX_PER_FT)) : Math.max(100, m); };
+    const rank = n => (n && n.side === 'L') ? 0 : (n && n.side === 'R') ? 2 : 1;
+    let sinkX = 0;
+    t.order.slice().reverse().forEach(id => {
+      if (!linked.has(id)) return;
+      const os = outs(g, id).filter(e => pos.has(e.to));
+      if (!os.length) { pos.set(id, { x: sinkX, y: 0 }); sinkX += 420; return; }
+      let sx = 0, sy = 0;
+      os.forEach(e => {
+        const v = pos.get(e.to), len = L(e);
+        const sib = ins(g, e.to).filter(x => (x.orientation || 'vertical') === (e.orientation || 'vertical'))
+          .sort((a, b) => rank(node(g, a.from)) - rank(node(g, b.from)) || String(a.from).localeCompare(String(b.from)));
+        const k = sib.length, i = Math.max(0, sib.indexOf(e));
+        let x = v.x, y = v.y;
+        if (e.orientation === 'horizontal') {
+          if (k >= 2) { x = v.x + (i < k / 2 ? -1 : 1) * len; y = v.y + Math.floor(i / 2) * 40; }
+          else x = v.x - len;
+        } else if (e.orientation === 'sloped') { x = v.x - len * 0.7; y = v.y + len * 0.7; }
+        else { x = v.x + (k > 1 ? (i - (k - 1) / 2) * 150 : 0); y = v.y + len; }
+        sx += x; sy += y;
+      });
+      pos.set(id, { x: sx / os.length, y: sy / os.length });
+    });
+    let maxY = -Infinity, minX = Infinity, minY = Infinity;
+    pos.forEach((p, id) => { const n = node(g, id); if (n.type !== 'hood') maxY = Math.max(maxY, p.y); });
+    pos.forEach((p, id) => { const n = node(g, id); if (n.type === 'hood' && p.y <= maxY) p.y = maxY + 90; });
+    let others = -Infinity; pos.forEach(p => { others = Math.max(others, p.y); });
+    let ox = 0;
+    g.nodes.forEach(n => { if (!pos.has(n.id)) { pos.set(n.id, { x: ox, y: (isFinite(others) ? others : 0) + 170 }); ox += 120; } });
+    pos.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); });
+    g.nodes.forEach(n => { const p = pos.get(n.id); n.x = Math.round(p.x - minX + 120); n.y = Math.round(p.y - minY + 90); });
+    // discharge fans (upblast / utility / industrial) always end up at the top; inline fans + PCUs stay wherever the run puts them
+    const notTerm = g.nodes.filter(n => !isTerminalFan(n) && linked.has(n.id));
+    if (notTerm.length) {
+      const topY = Math.min(...notTerm.map(n => n.y));
+      g.nodes.filter(n => isTerminalFan(n) && linked.has(n.id)).forEach(f => { if (f.y >= topY) f.y = topY - 110; });
+      const mY = Math.min(...g.nodes.map(n => n.y)); if (mY < 90) g.nodes.forEach(n => { n.y += 90 - mY; });
+    }
+    // a hood feeding several collars is drawn wide enough to sit under all of them
+    g.nodes.filter(n => n.type === 'hood').forEach(h => {
+      const xs = outs(g, h.id).map(e => node(g, e.to)).filter(Boolean).map(n => n.x);
+      if (xs.length >= 2) { const lo = Math.min(...xs), hi = Math.max(...xs); h.x = Math.round((lo + hi) / 2); h.w = Math.round(hi - lo + 70); } else delete h.w;
+    });
+    return { ok: true };
+  }
+
+  // ---- freehand -> structure
+  function proj(p, a, b){
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx*dx + dy*dy;
+    let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const q = { x: a.x + dx * t, y: a.y + dy * t };
+    return { d: dist(p, q), t, q };
+  }
+  function rdp(pts, eps){
+    if (pts.length < 3) return pts.slice();
+    let dmax = 0, idx = 0;
+    const a = pts[0], b = pts[pts.length - 1];
+    for (let i = 1; i < pts.length - 1; i++) { const d = proj(pts[i], a, b).d; if (d > dmax) { dmax = d; idx = i; } }
+    if (dmax > eps) { const l = rdp(pts.slice(0, idx + 1), eps), r = rdp(pts.slice(idx), eps); return l.slice(0, -1).concat(r); }
+    return [a, b];
+  }
+  function turnDeg(a, b, c){
+    const a1 = Math.atan2(b.y - a.y, b.x - a.x), a2 = Math.atan2(c.y - b.y, c.x - b.x);
+    let d = Math.abs(a2 - a1) * 180 / Math.PI; if (d > 180) d = 360 - d; return d;
+  }
+  function pathLen(p){ let s = 0; for (let i = 1; i < p.length; i++) s += dist(p[i-1], p[i]); return s; }
+
+  function convertSketch(paths, existing, opts){
+    opts = opts || {};
+    const eps = opts.eps || 14, snap = opts.snap || 30, corner = opts.cornerDeg || 35;
+    existing = existing || [];
+    let polys = (paths || []).filter(p => p && p.length >= 2).map(p => rdp(p, eps)).filter(p => pathLen(p) >= snap * 0.8);
+    polys = polys.map(p => {
+      const o = [p[0]];
+      for (let i = 1; i < p.length - 1; i++) { if (turnDeg(o[o.length - 1], p[i], p[i + 1]) >= corner) o.push(p[i]); }
+      o.push(p[p.length - 1]); return o;
+    });
+    const pts = [], segs = [];
+    polys.forEach((p, si) => {
+      const ids = p.map((q, i) => { pts.push({ x: q.x, y: q.y, role: (i === 0 || i === p.length - 1) ? 'end' : 'corner', stroke: si }); return pts.length - 1; });
+      for (let i = 0; i < ids.length - 1; i++) segs.push({ a: ids[i], b: ids[i + 1], stroke: si });
+    });
+    const parent = pts.map((_, i) => i);
+    const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    const union = (i, j) => { parent[find(i)] = find(j); };
+    // T-merges: a stroke end that lands on the middle of another stroke's segment
+    const endIdx = pts.map((p, i) => i).filter(i => pts[i].role === 'end');
+    endIdx.forEach(pi => {
+      const p = pts[pi];
+      for (let s = 0; s < segs.length; s++) {
+        const sg = segs[s]; if (sg.stroke === p.stroke) continue;
+        const A = pts[sg.a], B = pts[sg.b], r = proj(p, A, B);
+        if (r.d <= snap && dist(r.q, A) > snap && dist(r.q, B) > snap) {
+          pts.push({ x: r.q.x, y: r.q.y, role: 'junction', stroke: sg.stroke, parent: true });
+          const j = pts.length - 1; parent.push(j);
+          segs.splice(s, 1, { a: sg.a, b: j, stroke: sg.stroke }, { a: j, b: sg.b, stroke: sg.stroke });
+          union(pi, j);
+          break;
+        }
+      }
+    });
+    // endpoint snapping
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      if (pts[i].role === 'corner' && pts[j].role === 'corner') continue;
+      if (dist(pts[i], pts[j]) <= snap) union(i, j);
+    }
+    const clusters = new Map();
+    pts.forEach((p, i) => { const r = find(i); if (!clusters.has(r)) clusters.set(r, []); clusters.get(r).push(i); });
+    const cl = [];
+    clusters.forEach(members => {
+      const jn = members.find(i => pts[i].role === 'junction');
+      const c = jn != null ? { x: pts[jn].x, y: pts[jn].y } : { x: members.reduce((s, i) => s + pts[i].x, 0) / members.length, y: members.reduce((s, i) => s + pts[i].y, 0) / members.length };
+      const hit = existing.find(n => dist(n, c) <= snap * 1.2);
+      cl.push({ members, x: c.x, y: c.y, existingId: hit ? hit.id : null, ex: hit || null });
+    });
+    const clOf = new Map(); cl.forEach((c, k) => c.members.forEach(i => clOf.set(i, k)));
+    let edges = [];
+    segs.forEach(s => {
+      const a = clOf.get(s.a), b = clOf.get(s.b);
+      if (a === b) return;
+      if (edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
+      edges.push({ a, b });
+    });
+    const deg = k => edges.filter(e => e.a === k || e.b === k).length;
+    // remove straight-through degree-2 points (not corners) so one run = one segment
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let k = 0; k < cl.length; k++) {
+        if (cl[k].dead || cl[k].existingId || deg(k) !== 2) continue;
+        const es = edges.filter(e => e.a === k || e.b === k);
+        const o1 = es[0].a === k ? es[0].b : es[0].a, o2 = es[1].a === k ? es[1].b : es[1].a;
+        if (o1 === o2) continue;
+        if (turnDeg(cl[o1], cl[k], cl[o2]) < corner) {
+          edges = edges.filter(e => !es.includes(e));
+          if (!edges.some(e => (e.a === o1 && e.b === o2) || (e.a === o2 && e.b === o1))) edges.push({ a: o1, b: o2 });
+          cl[k].dead = true; changed = true;
+        }
+      }
+    }
+    const live = cl.map((c, k) => k).filter(k => !cl[k].dead && deg(k) > 0);
+    const ends = live.filter(k => deg(k) === 1 && !cl[k].existingId);
+    let fanK = null;
+    const existingFan = live.find(k => cl[k].ex && cl[k].ex.type === 'fan');
+    if (existingFan != null) fanK = existingFan;
+    else if (ends.length) fanK = ends.reduce((m, k) => (cl[k].y < cl[m].y ? k : m), ends[0]);
+    const collars = ends.filter(k => k !== fanK);
+    const xs = collars.map(k => cl[k].x).sort((a, b) => a - b);
+    const midX = xs.length ? (xs[Math.floor((xs.length - 1) / 2)] + xs[Math.ceil((xs.length - 1) / 2)]) / 2 : 0;
+    const nodes = live.map(k => {
+      const c = cl[k];
+      if (c.existingId) return { gid: c.existingId, existing: true, type: c.ex.type, x: c.ex.x, y: c.ex.y, k };
+      let type = 'elbow', side = null;
+      if (deg(k) >= 3) type = 'tee';
+      else if (k === fanK) type = 'fan';
+      else if (deg(k) === 1) { type = 'collar'; if (collars.length >= 2) side = c.x < midX ? 'L' : 'R'; else if (collars.length === 1) side = null; }
+      return { gid: 'g' + k, type, side, x: Math.round(c.x), y: Math.round(c.y), k, label: type === 'collar' ? ('collar' + (side ? ' ' + side : '')) : type };
+    });
+    const gidOf = k => { const n = nodes.find(n => n.k === k); return n ? n.gid : null; };
+    // direction: toward the fan (BFS distance); else upward, then left->right
+    const dd = new Map();
+    if (fanK != null) {
+      const q = [fanK]; dd.set(fanK, 0);
+      while (q.length) { const k = q.shift(); edges.forEach(e => { const o = e.a === k ? e.b : e.b === k ? e.a : null; if (o != null && !dd.has(o)) { dd.set(o, dd.get(k) + 1); q.push(o); } }); }
+    }
+    const outEdges = edges.map(e => {
+      let from = e.a, to = e.b;
+      if (dd.has(e.a) && dd.has(e.b)) { if (dd.get(e.a) < dd.get(e.b)) { from = e.b; to = e.a; } }
+      else if (cl[e.a].y < cl[e.b].y - 5 || (Math.abs(cl[e.a].y - cl[e.b].y) <= 5 && cl[e.a].x > cl[e.b].x)) { from = e.b; to = e.a; }
+      return { gid: 'ge' + from + '_' + to, from: gidOf(from), to: gidOf(to), orientation: orientFromVector(cl[to].x - cl[from].x, cl[to].y - cl[from].y), lengthFt: null };
+    }).filter(e => e.from && e.to);
+    return { nodes, edges: outEdges, stats: { strokes: polys.length, merges: nodes.filter(n => n.type === 'tee').length, simplifiedPoints: polys.reduce((s, p) => s + p.length, 0) } };
+  }
+
+  // ---- label collision avoidance (world coords). obstacles/labels: {x,y,w,h} top-left boxes
+  function overlap(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+  function placeLabels(items, obstacles, unit){
+    unit = unit || 1;
+    const placed = [], res = [];
+    const dirs = [[1,0],[0,1],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+    const radii = [18, 34, 56, 84].map(r => r * unit);
+    items.forEach(it => {
+      let best = null;
+      outer: for (const r of radii) for (const [dx, dy] of dirs) {
+        const cx = it.ax + dx * (r + (dx ? (it.pad || 0) : 0)), cy = it.ay + dy * (r + (dy ? (it.padY || 0) : 0));
+        const box = { x: dx > 0 ? cx : dx < 0 ? cx - it.w : cx - it.w / 2, y: dy > 0 ? cy : dy < 0 ? cy - it.h : cy - it.h / 2, w: it.w, h: it.h };
+        if (!obstacles.some(o => overlap(o, box)) && !placed.some(o => overlap(o, box))) { best = { box, r }; break outer; }
+      }
+      if (!best) { const r = radii[radii.length - 1]; best = { box: { x: it.ax + r, y: it.ay - it.h / 2, w: it.w, h: it.h }, r, forced: true }; }
+      placed.push(best.box);
+      res.push({ box: best.box, leader: best.r > radii[0] * 1.01, forced: !!best.forced });
+    });
+    return res;
+  }
+
+  // ---- header score: never a number without real sites
+  function scoreView(siteCount, demo, score){
+    if (demo) return { scored: false, chip: 'COMPLIANCE NOT SCORED · DEMO', big: 'NOT SCORED' };
+    if (!siteCount || score == null) return { scored: false, chip: 'COMPLIANCE NOT SCORED', big: 'NOT SCORED' };
+    return { scored: true, chip: 'COMPLIANCE ' + score + '%', big: score + '%' };
+  }
+
+  // ---- evidence export duct.evidence/1 (real data only)
+  function parseHash(h){
+    const out = {}; const s = String(h || '').replace(/^#/, '');
+    s.split('&').forEach(kv => { if (!kv) return; const i = kv.indexOf('='); const k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)).trim(); const v = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')).trim(); if (['site','fan','asset'].includes(k) && v) out[k] = v.slice(0, 120); });
+    return out;
+  }
+  const r1 = n => Math.round(n * 10) / 10;
+  function buildEvidence(g, meta){
+    if (g.demo) throw new Error('Demo / sample data is never exported.');
+    meta = meta || {};
+    const nodes = g.nodes.filter(n => !n.demo), ids = new Set(nodes.map(n => n.id));
+    const edges = g.edges.filter(e => !e.demo && ids.has(e.from) && ids.has(e.to));
+    const sub = { nodes, edges };
+    const a = analyze(sub);
+    const photos = [];
+    nodes.forEach(n => (n.photoRefs || []).forEach(ref => photos.push({ nodeId: n.id, ref: String(ref) })));
+    (meta.photos || []).forEach(p => photos.push(p));
+    return {
+      schema: 'duct.evidence/1', schemaVersion: 1,
+      generator: { app: 'NEXUS Duct As-Built', version: APP_VERSION },
+      exportedAt: meta.now || new Date().toISOString(),
+      site: { id: meta.siteId || null, name: meta.name || null, address: meta.address || null, ahj: meta.ahj || null, tech: meta.tech || null },
+      asset: { id: meta.assetId || null, fanId: meta.fanId || null, fanType: normFanType(meta.fanType), hoodCount: meta.hoodCount != null ? +meta.hoodCount : null },
+      conventions: { leftRight: 'facing the hood', flow: 'edges point downstream, toward the discharge fan; PCUs and inline fans are pass-through (flow in and out)', units: 'ft', lengthNull: 'not measured' },
+      system: {
+        nodes: nodes.map(n => {
+          const o = { id: n.id, type: n.type, label: n.label || null, side: n.side || null, x: Math.round(n.x), y: Math.round(n.y), photoRefs: (n.photoRefs || []).map(String) };
+          if (n.type === 'fan') {
+            o.fanType = normFanType(n.fanType) || 'unknown'; o.discharge = o.fanType !== 'inline'; o.curb = o.fanType === 'inline' ? false : !!n.curb;
+            if (n.note) o.note = String(n.note).slice(0, 200);
+            if (o.fanType === 'inline') o.panelsBothSides = n.panelsBothSides === true ? true : n.panelsBothSides === false ? false : null;
+          }
+          if (n.type === 'pcu') { o.filterStages = cleanStages(n.filterStages); o.serviceSide = PCU_SIDES.includes(n.serviceSide) ? n.serviceSide : null; if (n.note) o.note = String(n.note).slice(0, 200); }
+          return o;
+        }),
+        edges: edges.map(e => ({ id: e.id, from: e.from, to: e.to, orientation: e.orientation || null, lengthFt: e.lengthFt != null ? r1(+e.lengthFt) : null, lengthSource: e.lengthFt == null ? null : (e.lengthInferred ? 'migrated-label' : 'field-entry') })),
+        totalsFt: { horizontal: r1(a.total.horizontal), vertical: r1(a.total.vertical), sloped: r1(a.total.sloped) },
+        unmeasuredSegments: a.total.unknownLength,
+        merges: a.merges.map(n => n.id),
+        fans: a.fans.map(n => n.id),
+        dischargeFans: a.terminals.map(n => n.id),
+        passThroughs: nodes.filter(isPassThrough).map(n => n.id),
+        flowHasLoop: a.cyclic
+      },
+      measuredPieces: (g.pieces || []).map(p => ({ type: p.type, lengthFt: p.len != null ? +p.len : null, panels: p.panels != null ? +p.panels : null })),
+      photos
+    };
+  }
+  function validateEvidence(o){
+    const err = [];
+    if (!o || typeof o !== 'object') return ['not an object'];
+    if (o.schema !== 'duct.evidence/1') err.push('schema must be duct.evidence/1');
+    if (o.schemaVersion !== 1) err.push('schemaVersion must be 1');
+    if (!o.exportedAt || isNaN(Date.parse(o.exportedAt))) err.push('exportedAt must be ISO time');
+    if (!o.site || typeof o.site !== 'object' || !('id' in o.site)) err.push('site.id missing');
+    if (!o.asset || !('id' in o.asset) || !('fanId' in o.asset)) err.push('asset.id / asset.fanId missing');
+    const s = o.system;
+    if (!s || !Array.isArray(s.nodes) || !Array.isArray(s.edges)) { err.push('system.nodes / system.edges missing'); return err; }
+    const ids = new Set();
+    s.nodes.forEach((n, i) => { if (!n.id || !n.type) err.push('node ' + i + ' needs id + type'); if (ids.has(n.id)) err.push('duplicate node id ' + n.id); ids.add(n.id); if (n.side != null && n.side !== 'L' && n.side !== 'R') err.push('node ' + n.id + ' side must be L/R/null'); if ('demo' in n) err.push('demo flag in export'); });
+    s.edges.forEach((e, i) => {
+      if (!ids.has(e.from) || !ids.has(e.to)) err.push('edge ' + i + ' points at a missing node');
+      if (e.orientation != null && !ORIENTS.includes(e.orientation)) err.push('edge ' + i + ' bad orientation');
+      if (e.lengthFt != null && !(typeof e.lengthFt === 'number' && e.lengthFt >= 0)) err.push('edge ' + i + ' bad lengthFt');
+    });
+    if (o.asset.fanType != null && !FAN_TYPES.includes(o.asset.fanType)) err.push('asset.fanType must be one of ' + FAN_TYPES.join('/'));
+    s.nodes.forEach(n => {
+      if (n.type === 'fan') { if (!FAN_TYPES.includes(n.fanType)) err.push('fan ' + n.id + ' fanType invalid'); if (n.fanType === 'inline' && n.curb) err.push('inline fan ' + n.id + ' cannot be on a curb'); }
+      if (n.type === 'pcu') { if (!Array.isArray(n.filterStages) || n.filterStages.some(x => typeof x !== 'string')) err.push('pcu ' + n.id + ' filterStages must be a list of text'); if (n.serviceSide != null && !PCU_SIDES.includes(n.serviceSide)) err.push('pcu ' + n.id + ' serviceSide invalid'); }
+    });
+    if (!Array.isArray(o.photos)) err.push('photos must be an array');
+    return err;
+  }
+
+  return { MAP_VERSION, ORIENTS, FAN_TYPES, FAN_LABEL, PCU_SIDES, PCU_PRESETS, normFanType, isFan, isInlineFan, isTerminalFan, isPassThrough, cleanStages, uid, parseFt, orientFromText, orientFromVector, migrate, serialize, node, ins, outs, addEdge, removeNode, reverseEdge, topo, analyze, reachesFan, tidy, rdp, proj, convertSketch, placeLabels, overlap, scoreView, parseHash, buildEvidence, validateEvidence };
+})();
+
 // ========== STATE ==========
-const state = {
-  nodes: [], edges: [], pieces: [], site: {},
-  tool: 'hood', freehand: false, freehandPaths: []
-};
+const state = DuctCore.migrate({});           // current workspace (real, or the demo sandbox)
+const ui = { tool: 'hood', freehand: false, sketchView: 'show', linkFrom: null, fanType: 'upblast' };
 let cam = {s:1, x:40, y:40};
-let selected = null;
-let dragging = null;
-let drawing = false;
-let currentPath = [];
+let sel = [];               // up to 2 selected node ids (A, B)
+let selEdge = null;
+let dragging = null, drawing = false, currentPath = [], panning = null;
+let ghosts = null;          // convert-sketch proposal
+let hist = [];
+let realStash = null;       // real workspace while the demo sandbox is open
+const pointers = new Map(); let pinch = null;
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
-
-function uid(){ return Math.random().toString(36).slice(2,9); }
+const WORK_KEY = 'nexus_duct_v2_work';
+const LIB_KEY = 'nexus_duct_v2';
+const LIB_BACKUP_KEY = 'nexus_duct_v2_backup_pre_v2_1';
+const $ = id => document.getElementById(id);
+function uid(){ return DuctCore.uid(); }
+const graphFields = () => DuctCore.serialize(state);
+function loadInto(g){ const m = DuctCore.migrate(g); Object.keys(m).forEach(k => state[k] = m[k]); if (!('migratedFrom' in m)) delete state.migratedFrom; }
+function pushHist(){ hist.push(JSON.stringify(graphFields())); if (hist.length > 80) hist.shift(); }
+function changed(){ autosave(); draw(); audit(); renderInspector(); }
+function autosave(){ if (state.demo) return; try { localStorage.setItem(WORK_KEY, JSON.stringify(graphFields())); } catch(e){} }
 
 // ========== FUZZY / AUTO-CORRECT LANGUAGE ==========
 const SYNONYMS = {
@@ -277,7 +793,6 @@ const SYNONYMS = {
   panel: ['panel','access','cleanout','door'],
   ft: ['ft','feet','foot','\'']
 };
-
 function normalize(text){
   let t = text.toLowerCase().replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ');
   t = t.replace(/kitchin|kitchn|exhausr|upblastt|horzontal|vertcal/g, m => ({
@@ -286,7 +801,6 @@ function normalize(text){
   }[m]||m));
   return t;
 }
-
 function descNum(raw){
   const map = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
     eleven:11,twelve:12,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
@@ -295,16 +809,15 @@ function descNum(raw){
   for (const [k,v] of Object.entries(map)) if (raw.includes(k)) return v;
   return 0;
 }
-
 function parseDescribe(text){
   const t = normalize(text);
-  const out = {hoods:[], ducts:[], fan:'upblast', panels:0, warnings:[]};
+  const out = {hoods:[], ducts:[], fan:null, inlineFan:false, pcu:false, panels:0, warnings:[]};
   const hoodMatches = t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\s*(ft|feet|')?\s*(main|back|line|hood)/g) || [];
   hoodMatches.forEach(m => {
     const num = descNum(m);
     if (num) out.hoods.push({len:num, label: m.includes('main')?'Main':'Line'});
   });
-  if (!out.hoods.length && t.includes('hood')) out.hoods.push({len:10, label:'Main'});
+  if (!out.hoods.length && t.includes('hood')) out.hoods.push({len:null, label:'Main'});
   const runs = t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s*(ft|feet|')?\s*(horizontal|vertical|rise|stories|story|slant|45|90)/g) || [];
   runs.forEach(r => {
     const num = descNum(r);
@@ -312,409 +825,971 @@ function parseDescribe(text){
     if (r.includes('vertical')||r.includes('rise')||r.includes('stor')) kind = 'vertical';
     if (r.includes('slant')||r.includes('45')) kind = 'slant';
     if (r.includes('90')) kind = '90';
-    if (num) out.ducts.push({kind, len: kind==='vertical' && r.includes('stor') ? num*12 : num});
+    if (num) out.ducts.push({kind, len: kind==='vertical' && r.includes('stor') ? num*12 : num, stories: kind==='vertical' && r.includes('stor')});
   });
   if (t.includes('upblast')||t.includes('up blast')) out.fan = 'upblast';
+  else if (/utility (set|fan)/.test(t)) out.fan = 'utility';
+  else if (t.includes('industrial')) out.fan = 'industrial';
+  if (/in ?line (exhaust )?fan|inline blower/.test(t)) out.inlineFan = true;
+  if (/\bpcu\b|pollution control/.test(t)) out.pcu = true;
   if (t.includes('panel')||t.includes('access')) out.panels = 1;
-  if (!out.ducts.length) out.warnings.push('No clear duct runs found — added defaults');
+  if (!out.ducts.length) out.warnings.push('No clear duct runs found — nothing invented; add segments on the map.');
+  if (out.ducts.some(d => d.stories)) out.warnings.push('Stories converted at 12 ft/story — tape-verify.');
   return out;
 }
 
-// ========== CANVAS (single canvas, proper touch) ==========
+// ========== CANVAS ==========
 function sizeCanvas(){
-  const wrap = document.getElementById('boardWrap');
+  const wrap = $('boardWrap');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = wrap.clientWidth;
-  const h = wrap.clientHeight;
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
+  const w = wrap.clientWidth, h = canvas.clientHeight || 480;
+  if (!w) return;
+  canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
   canvas.style.width = w + 'px';
-  canvas.style.height = h + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
 }
-
+function viewSize(){ const d = Math.min(window.devicePixelRatio || 1, 2); return { w: canvas.width / d, h: canvas.height / d }; }
+function screenPt(e){ const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function toLocal(clientX, clientY){
   const r = canvas.getBoundingClientRect();
-  return {
-    x: (clientX - r.left - cam.x) / cam.s,
-    y: (clientY - r.top - cam.y) / cam.s
-  };
+  return { x: (clientX - r.left - cam.x) / cam.s, y: (clientY - r.top - cam.y) / cam.s };
 }
-
-function hitNode(x, y){
-  for (let i = state.nodes.length - 1; i >= 0; i--) {
-    const n = state.nodes[i];
-    const dx = x - n.x, dy = y - n.y;
-    if (n.type === 'hood' && Math.abs(dx) < 42 && Math.abs(dy) < 20) return n;
-    if (n.type === 'fan' && Math.hypot(dx, dy) < 26) return n;
-    if (Math.hypot(dx, dy) < 18) return n;
+const NODE_BOX = { hood:[84,38], appliance:[56,30], collar:[32,24], tee:[28,28], elbow:[24,24], duct:[20,20], panel:[22,22], roof:[70,14], fan:[46,46], pcu:[80,48] };
+const FAN_BOX = { utility:[54,62], industrial:[62,52], inline:[70,40], upblast:[46,46], unknown:[46,46] };
+const fanKind = n => DuctCore.normFanType(n.fanType) || 'unknown';
+// inline equipment is drawn ALONG the run: housing axis follows the segment that feeds it (flow passes through)
+function flowAng(n){
+  const i = state.edges.find(e => e.to === n.id), o = state.edges.find(e => e.from === n.id);
+  let a = null;
+  if (i) { const s = state.nodes.find(x => x.id === i.from); if (s) a = Math.atan2(n.y - s.y, n.x - s.x); }
+  if (a == null && o) { const t = state.nodes.find(x => x.id === o.to); if (t) a = Math.atan2(t.y - n.y, t.x - n.x); }
+  if (a == null) return 0;
+  return Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+}
+const isVertAng = a => Math.abs(Math.sin(a)) > 0.5;
+function nodeBox(n){ let [w,h] = NODE_BOX[n.type] || [24,24]; if (n.type === 'hood' && n.w > w) w = n.w;
+  if (n.type === 'fan') { [w,h] = FAN_BOX[fanKind(n)]; }
+  if ((n.type === 'pcu' || (n.type === 'fan' && fanKind(n) === 'inline')) && !n.gid && isVertAng(flowAng(n))) { const t = w; w = h; h = t; } return { x: n.x - w/2, y: n.y - h/2, w, h }; }
+// attach points: a vertical segment leaves a wide node (hood) straight up under its target, same idea for horizontals
+function edgePts(a, b, e){
+  let A = { x: a.x, y: a.y }, B = { x: b.x, y: b.y };
+  const ba = nodeBox(a), bb = nodeBox(b);
+  if (e.orientation === 'vertical') { if (Math.abs(a.x - b.x) < ba.w / 2 - 4) A.x = b.x; else if (Math.abs(a.x - b.x) < bb.w / 2 - 4) B.x = a.x; }
+  if (e.orientation === 'horizontal') { if (Math.abs(a.y - b.y) < ba.h / 2 - 2) A.y = b.y; else if (Math.abs(a.y - b.y) < bb.h / 2 - 2) B.y = a.y; }
+  return [A, B];
+}
+let lastLabelBoxes = [];
+function hitNode(x, y, list, padPx){
+  list = list || state.nodes;
+  const pad = (padPx == null ? 10 : padPx) / cam.s;     // generous for fingers
+  for (let i = list.length - 1; i >= 0; i--) {
+    const b = nodeBox(list[i]);
+    if (x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad) return list[i];
   }
   return null;
 }
-
-function draw(){
-  const w = canvas.width / (window.devicePixelRatio || 1);
-  const h = canvas.height / (window.devicePixelRatio || 1);
-  ctx.clearRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(cam.x, cam.y);
-  ctx.scale(cam.s, cam.s);
-
-  // grid
-  ctx.strokeStyle = '#1e3a2f';
-  ctx.lineWidth = 0.5 / cam.s;
-  const step = 40;
-  const left = -cam.x / cam.s - 100, right = left + w / cam.s + 200;
-  const top = -cam.y / cam.s - 100, bottom = top + h / cam.s + 200;
-  for (let x = Math.floor(left / step) * step; x < right; x += step) {
-    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-  }
-  for (let y = Math.floor(top / step) * step; y < bottom; y += step) {
-    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-  }
-
-  // freehand paths (same coordinate space)
-  ctx.strokeStyle = '#ff0080';
-  ctx.lineWidth = 3 / cam.s;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  state.freehandPaths.forEach(path => {
-    if (path.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(path[0].x, path[0].y);
-    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
-    ctx.stroke();
-  });
-  if (currentPath.length > 1) {
-    ctx.beginPath();
-    ctx.moveTo(currentPath[0].x, currentPath[0].y);
-    for (let i = 1; i < currentPath.length; i++) ctx.lineTo(currentPath[i].x, currentPath[i].y);
-    ctx.stroke();
-  }
-
-  // edges
-  state.edges.forEach(e => {
-    const a = state.nodes.find(n => n.id === e.from);
-    const b = state.nodes.find(n => n.id === e.to);
+function hitEdge(x, y, nodes, edges){
+  nodes = nodes || state.nodes; edges = edges || state.edges;
+  let best = null, bd = 14 / cam.s;
+  edges.forEach(e => {
+    const a = nodes.find(n => n.id === e.from || n.gid === e.from), b = nodes.find(n => n.id === e.to || n.gid === e.to);
     if (!a || !b) return;
-    ctx.strokeStyle = '#60efff';
-    ctx.lineWidth = 4 / cam.s;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(ang);
-    ctx.fillStyle = '#00ff87';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -6); ctx.lineTo(-14, 6); ctx.fill();
-    ctx.restore();
+    const [A, B] = (a.gid || b.gid) ? [a, b] : edgePts(a, b, e);
+    const d = DuctCore.proj({x, y}, A, B).d;
+    if (d < bd) { bd = d; best = e; }
   });
+  return best;
+}
+const EDGE_STYLE = { horizontal: ['#60efff', 4, []], vertical: ['#00ff87', 5, []], sloped: ['#ffcc00', 4, [10, 6]], null: ['#7aa89a', 3, [4, 6]] };
+const NODE_LABEL = n => {
+  const t = n.type;
+  let s = n.label && n.label !== t ? n.label : t.toUpperCase();
+  if (t === 'collar') s = (n.label && !/^collar( [LR])?$/i.test(n.label) ? n.label + ' · ' : 'COLLAR ') + (n.side ? n.side : '?');
+  if (t === 'roof' && (!n.label || n.label === 'roof')) s = 'ROOF PENETRATION';
+  const dflt = !n.label || /^(fan|pcu|upblast|utility|inline|industrial|unknown)$/i.test(n.label);
+  if (t === 'fan' && dflt) s = { upblast: 'UPBLAST ON CURB', utility: 'UTILITY SET', inline: 'INLINE FAN', industrial: 'INDUSTRIAL FAN', unknown: 'FAN (TYPE?)' }[fanKind(n)];
+  if (t === 'pcu') { const c = (n.filterStages || []).length; s = (dflt ? 'PCU' : n.label) + ' · ' + (c ? c + (c === 1 ? ' stage' : ' stages') : 'stages not listed') + (n.serviceSide ? ' · svc ' + ({ L: 'L', R: 'R', front: 'front', rear: 'rear', top: 'top' }[n.serviceSide]) : ''); }
+  return s;
+};
+const ORI_TAG = { horizontal: 'H', vertical: 'V', sloped: 'S' };
+function edgeLabel(e){ const len = e.lengthFt != null ? (Math.round(e.lengthFt * 10) / 10) + ' ft' : '? ft'; return len + ' ' + (ORI_TAG[e.orientation] || '?'); }
 
+function drawShape(n, stroke, alpha){
+  ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+  const b = nodeBox(n), lw = 2 / cam.s;
+  ctx.lineWidth = lw; ctx.strokeStyle = stroke;
+  const fill = { hood:'#ff0080', appliance:'#6b1840', collar:'#0c0c12', tee:'#00ff87', elbow:'#00ff87', duct:'#00ff87', panel:'#ffcc00', roof:'#ffcc00', fan:'#ffcc00' }[n.type] || '#00ff87';
+  ctx.fillStyle = fill;
+  if (n.type === 'fan') drawFan(n, stroke);
+  else if (n.type === 'pcu') drawPcu(n, stroke);
+  else if (n.type === 'tee') {
+    ctx.beginPath(); ctx.moveTo(n.x, n.y - 14); ctx.lineTo(n.x + 14, n.y); ctx.lineTo(n.x, n.y + 14); ctx.lineTo(n.x - 14, n.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    glyph('Y', n.x, n.y, '#04140c');
+  } else if (n.type === 'collar') {
+    ctx.beginPath(); ctx.moveTo(n.x - 16, n.y + 12); ctx.lineTo(n.x + 16, n.y + 12); ctx.lineTo(n.x + 10, n.y - 12); ctx.lineTo(n.x - 10, n.y - 12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = stroke === '#60efff' ? '#ff0080' : stroke; ctx.stroke();
+    glyph(n.side || '?', n.x, n.y + 1, '#ff0080');
+  } else if (n.type === 'roof') {
+    ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
+  } else {
+    ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
+    if (n.type === 'panel') glyph('P', n.x, n.y, '#141000');
+    if (n.type === 'elbow') glyph('⌐', n.x, n.y, '#04140c');
+  }
+  ctx.restore();
+}
+function drawFan(n, stroke){
+  const ft = fanKind(n), k = 1 / cam.s, sel = stroke === '#ffffff' || stroke === '#ff0080';
+  ctx.save(); ctx.translate(n.x, n.y); ctx.lineWidth = 2 * k; ctx.lineJoin = 'round';
+  const cross = (cx, cy, r) => { ctx.strokeStyle = '#141000'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke(); };
+  if (ft === 'utility') {                       // boxy cabinet + discharge stack
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle = '#3a3a44'; ctx.fillRect(-24, 26, 8, 4); ctx.fillRect(16, 26, 8, 4);                     // feet
+    ctx.fillStyle = '#ffcc00'; ctx.fillRect(-24, -2, 48, 28); ctx.strokeRect(-24, -2, 48, 28);               // cabinet
+    ctx.fillStyle = '#d9ab00'; ctx.fillRect(-6, -22, 12, 20); ctx.strokeRect(-6, -22, 12, 20);               // stack
+    ctx.fillStyle = '#ffcc00'; ctx.beginPath(); ctx.moveTo(-10, -22); ctx.lineTo(10, -22); ctx.lineTo(0, -30); ctx.closePath(); ctx.fill(); ctx.stroke();   // discharge cap
+    ctx.strokeStyle = '#141000'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(0, 12, 8, 0, Math.PI * 2); ctx.stroke(); cross(0, 12, 5);
+  } else if (ft === 'industrial') {             // heavy housing + pink IND badge
+    ctx.strokeStyle = sel ? stroke : '#ff0080'; ctx.lineWidth = 4 * k;
+    ctx.fillStyle = '#ffcc00'; ctx.fillRect(-28, -12, 56, 36); ctx.strokeRect(-28, -12, 56, 36);
+    ctx.fillStyle = '#141000'; [[-23, -7], [23, -7], [-23, 19], [23, 19]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); });
+    ctx.strokeStyle = '#141000'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(0, 6, 11, 0, Math.PI * 2); ctx.stroke(); cross(0, 6, 7);
+    ctx.fillStyle = '#ff0080'; ctx.fillRect(-17, -26, 34, 13); ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + (9 * k) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('IND', 0, -19.5 * 1);
+  } else if (ft === 'inline') {                 // in-duct housing: flow passes through, no curb
+    const a = flowAng(n); ctx.rotate(a);
+    const c = sel ? stroke : '#ffcc00';
+    ctx.fillStyle = '#2a2208'; ctx.fillRect(-31, -13, 62, 26); ctx.strokeStyle = c; ctx.strokeRect(-31, -13, 62, 26);
+    ctx.fillStyle = c; ctx.fillRect(-35, -16, 5, 32); ctx.fillRect(30, -16, 5, 32);                           // flanges
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke();
+    [-21, 21].forEach(x => { ctx.beginPath(); ctx.moveTo(x - 3, -5); ctx.lineTo(x + 3, 0); ctx.lineTo(x - 3, 5); ctx.stroke(); });     // flow chevrons
+    const ok = n.panelsBothSides === true;
+    [-1, 1].forEach(sd => { ctx.fillStyle = ok ? '#00ff87' : '#0c0c12'; ctx.strokeStyle = ok ? '#00ff87' : '#7aa89a'; ctx.lineWidth = 1.5 * k; ctx.fillRect(-6, sd < 0 ? -20 : 14, 12, 6); ctx.strokeRect(-6, sd < 0 ? -20 : 14, 12, 6); });   // access panels both sides
+  } else {                                      // upblast (and unknown): fan on a curb
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle = '#3a3a44'; ctx.fillRect(-26, 14, 52, 9); ctx.strokeRect(-26, 14, 52, 9);
+    ctx.fillStyle = '#ffcc00'; ctx.beginPath(); ctx.arc(0, -2, 17, 0, Math.PI * 2); ctx.fill();
+    if (ft === 'unknown') ctx.setLineDash([4 * k, 3 * k]); ctx.stroke(); ctx.setLineDash([]);
+    if (ft === 'upblast') { ctx.fillStyle = '#ff0080'; ctx.fillRect(-31, 12, 6, 12); }                      // hinge
+    cross(0, -2, 8);
+    if (ft === 'unknown') { ctx.fillStyle = '#141000'; ctx.font = 'bold ' + (12 * k) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, -2); }
+  }
+  ctx.restore();
+}
+const STAGE_COLORS = ['#60efff', '#00ff87', '#ffcc00', '#ff0080', '#b79cff', '#ff9d4d'];
+function drawPcu(n, stroke){
+  const k = 1 / cam.s, st = (n.filterStages || []).slice(0, 6);
+  ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(flowAng(n)); ctx.lineWidth = 2 * k;
+  ctx.fillStyle = '#0a1a22'; ctx.strokeStyle = stroke; ctx.fillRect(-38, -22, 76, 44); ctx.strokeRect(-38, -22, 76, 44);
+  const w = 68, x0 = -34;
+  if (!st.length) { ctx.setLineDash([4 * k, 4 * k]); ctx.strokeStyle = '#7aa89a'; ctx.strokeRect(x0, -16, w, 32); ctx.setLineDash([]); }
+  else st.forEach((s, i) => { const cw = w / st.length; ctx.fillStyle = STAGE_COLORS[i % STAGE_COLORS.length]; ctx.globalAlpha = .38; ctx.fillRect(x0 + i * cw + 1, -16, cw - 2, 32); ctx.globalAlpha = 1; ctx.strokeStyle = STAGE_COLORS[i % STAGE_COLORS.length]; ctx.lineWidth = 1.5 * k; ctx.strokeRect(x0 + i * cw + 1, -16, cw - 2, 32); });
+  ctx.strokeStyle = '#60efff'; ctx.lineWidth = 2 * k;
+  [-46, 46].forEach(x => { const d = x < 0 ? 1 : 1; ctx.beginPath(); ctx.moveTo(x - 4, -5); ctx.lineTo(x + 2, 0); ctx.lineTo(x - 4, 5); ctx.stroke(); });   // flow in / out
+  ctx.restore();
+}
+function glyph(t, x, y, color){ ctx.save(); ctx.fillStyle = color; ctx.font = 'bold ' + (12 / cam.s) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); ctx.restore(); }
+function drawEdge(a, b, e, alpha, ghost){
+  const st = EDGE_STYLE[e.orientation || 'null'];
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.strokeStyle = ghost ? '#ff0080' : (selEdge === e.id ? '#ffffff' : st[0]);
+  ctx.lineWidth = st[1] / cam.s; ctx.setLineDash((ghost ? [8, 6] : st[2]).map(v => v / cam.s));
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  ctx.setLineDash([]);
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.translate(mx, my); ctx.rotate(ang); ctx.fillStyle = ghost ? '#ff0080' : '#00ff87';
+  const k = 1 / cam.s; ctx.beginPath(); ctx.moveTo(8 * k, 0); ctx.lineTo(-6 * k, -6 * k); ctx.lineTo(-6 * k, 6 * k); ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  const { w, h } = viewSize();
+  ctx.clearRect(0, 0, w, h);
+  ctx.save(); ctx.translate(cam.x, cam.y); ctx.scale(cam.s, cam.s);
+  // grid
+  ctx.strokeStyle = '#1e3a2f'; ctx.lineWidth = 0.5 / cam.s;
+  const step = 40, left = -cam.x / cam.s - 100, right = left + w / cam.s + 200, top = -cam.y / cam.s - 100, bottom = top + h / cam.s + 200;
+  for (let x = Math.floor(left / step) * step; x < right; x += step) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke(); }
+  for (let y = Math.floor(top / step) * step; y < bottom; y += step) { ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); }
+  // roof line(s)
+  state.nodes.filter(n => n.type === 'roof').forEach(r => {
+    ctx.save(); ctx.strokeStyle = '#ffcc00'; ctx.globalAlpha = .7; ctx.lineWidth = 2 / cam.s; ctx.setLineDash([12 / cam.s, 8 / cam.s]);
+    ctx.beginPath(); ctx.moveTo(left, r.y); ctx.lineTo(right, r.y); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.fillStyle = '#ffcc00'; ctx.font = 'bold ' + (10 / cam.s) + 'px system-ui'; ctx.fillText('ROOF LINE', -cam.x / cam.s + 10 / cam.s, r.y - 6 / cam.s); ctx.restore();
+  });
+  // freehand sketch layer: sits UNDER the structure and is dimmed so it never hides nodes
+  if (ui.sketchView !== 'hide') {
+    ctx.save(); ctx.globalAlpha = ui.sketchView === 'dim' ? 0.25 : 0.55;
+    ctx.strokeStyle = '#ff0080'; ctx.lineWidth = 3 / cam.s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    state.freehandPaths.concat(currentPath.length > 1 ? [currentPath] : []).forEach(path => {
+      if (path.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(path[0].x, path[0].y); for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  // edges
+  const byId = new Map(state.nodes.map(n => [n.id, n]));
+  state.edges.forEach(e => { const a = byId.get(e.from), b = byId.get(e.to); if (a && b) { const [A, B] = edgePts(a, b, e); drawEdge(A, B, e, 1, false); } });
+  // ghosts (convert-sketch proposal)
+  if (ghosts) {
+    const gmap = new Map(ghosts.nodes.map(n => [n.gid, n]));
+    ghosts.edges.forEach(e => { const a = gmap.get(e.from), b = gmap.get(e.to); if (a && b) drawEdge(a, b, e, e.rejected || a.rejected || b.rejected ? .18 : .85, true); });
+    ghosts.nodes.forEach(n => {
+      if (n.existing) return;
+      drawShape(n, '#ff0080', n.rejected ? .2 : .6);
+      ctx.save(); ctx.globalAlpha = n.rejected ? .3 : .9; ctx.strokeStyle = '#ff0080'; ctx.lineWidth = 1.5 / cam.s; ctx.setLineDash([4 / cam.s, 4 / cam.s]);
+      const b = nodeBox(n); ctx.strokeRect(b.x - 6 / cam.s, b.y - 6 / cam.s, b.w + 12 / cam.s, b.h + 12 / cam.s);
+      if (n.rejected) { ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.w, b.y + b.h); ctx.moveTo(b.x + b.w, b.y); ctx.lineTo(b.x, b.y + b.h); ctx.stroke(); }
+      ctx.restore();
+    });
+  }
   // nodes
   state.nodes.forEach(n => {
-    ctx.fillStyle = n.type === 'hood' ? '#ff0080' : n.type === 'fan' ? '#ffcc00' : '#00ff87';
-    ctx.strokeStyle = selected === n.id ? '#fff' : '#60efff';
-    ctx.lineWidth = 2 / cam.s;
-    if (n.type === 'hood') {
-      ctx.fillRect(n.x - 40, n.y - 18, 80, 36);
-      ctx.strokeRect(n.x - 40, n.y - 18, 80, 36);
-    } else if (n.type === 'fan') {
-      ctx.beginPath(); ctx.arc(n.x, n.y, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else {
-      ctx.fillRect(n.x - 12, n.y - 12, 24, 24);
-      ctx.strokeRect(n.x - 12, n.y - 12, 24, 24);
-    }
-    ctx.fillStyle = '#e8fff4';
-    ctx.font = (11 / cam.s) + 'px system-ui';
-    ctx.fillText(n.label || n.type, n.x - 20, n.y + 4);
+    const isSel = sel.includes(n.id);
+    drawShape(n, isSel ? '#ffffff' : ui.linkFrom === n.id ? '#ff0080' : '#60efff');
+    if (isSel && sel.length === 2) glyph(sel[0] === n.id ? 'A' : 'B', n.x, n.y - nodeBox(n).h / 2 - 9 / cam.s, '#ffffff');
   });
-
+  // labels with collision avoidance (nodes, edges, notes) + leader lines
+  const fs = 11 / cam.s; ctx.font = fs + 'px system-ui';
+  const obstacles = state.nodes.map(nodeBox).map(b => ({ x: b.x - 3 / cam.s, y: b.y - 3 / cam.s, w: b.w + 6 / cam.s, h: b.h + 6 / cam.s }));
+  if (ghosts) ghosts.nodes.forEach(n => obstacles.push(nodeBox(n)));
+  // segment lines are soft obstacles too, so labels sit beside the duct, not on it
+  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const [a, b] = edgePts(a0, b0, e); const L = Math.hypot(b.x - a.x, b.y - a.y), st = 14 / cam.s, r = 3 / cam.s; for (let d = st; d < L - st / 2; d += st) { const t = d / L; obstacles.push({ x: a.x + (b.x - a.x) * t - r, y: a.y + (b.y - a.y) * t - r, w: 2 * r, h: 2 * r }); } });
+  const items = [];
+  state.nodes.forEach(n => { const b = nodeBox(n); items.push({ text: NODE_LABEL(n), ax: n.x, ay: n.y, pad: b.w / 2, padY: b.h / 2, color: n.type === 'hood' ? '#ff7ab8' : '#e8fff4', w: ctx.measureText(NODE_LABEL(n)).width + 6 / cam.s, h: fs + 4 / cam.s }); });
+  state.edges.forEach(e => { const a0 = byId.get(e.from), b0 = byId.get(e.to); if (!a0 || !b0) return; const [a, b] = edgePts(a0, b0, e); const t = edgeLabel(e); items.push({ text: t, ax: (a.x + b.x) / 2, ay: (a.y + b.y) / 2, pad: 4 / cam.s, padY: 4 / cam.s, color: e.lengthFt == null ? '#ffcc00' : '#60efff', w: ctx.measureText(t).width + 6 / cam.s, h: fs + 4 / cam.s }); });
+  (state.notes || []).forEach(nt => items.push({ text: nt.text, ax: nt.x, ay: nt.y, pad: 2 / cam.s, padY: 2 / cam.s, color: '#ffffff', note: true, w: ctx.measureText(nt.text).width + 8 / cam.s, h: fs + 6 / cam.s }));
+  const placed = DuctCore.placeLabels(items, obstacles, 1 / cam.s);
+  lastLabelBoxes = placed.map(p => p.box);
+  items.forEach((it, i) => {
+    const p = placed[i].box;
+    if (placed[i].leader || it.note) { ctx.save(); ctx.strokeStyle = it.color; ctx.globalAlpha = .5; ctx.lineWidth = 1 / cam.s; ctx.beginPath(); ctx.moveTo(it.ax, it.ay); ctx.lineTo(p.x + p.w / 2, p.y + p.h / 2); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.fillStyle = it.note ? '#1a1a24ee' : '#07070bcc'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    if (it.note) { ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1 / cam.s; ctx.strokeRect(p.x, p.y, p.w, p.h); }
+    ctx.fillStyle = it.color; ctx.textBaseline = 'middle'; ctx.fillText(it.text, p.x + 3 / cam.s, p.y + p.h / 2 + .5 / cam.s); ctx.restore();
+  });
+  if (ghosts) ghosts.nodes.forEach(n => { if (!n.existing && !n.rejected) { ctx.save(); ctx.fillStyle = '#ff0080'; ctx.font = (10 / cam.s) + 'px system-ui'; ctx.fillText('? ' + n.type.toUpperCase() + (n.side ? ' ' + n.side : ''), n.x + nodeBox(n).w / 2 + 6 / cam.s, n.y - nodeBox(n).h / 2 - 4 / cam.s); ctx.restore(); } });
+  ctx.restore();
+  // screen-space legend + demo badge
+  ctx.save(); ctx.font = 'bold 10px system-ui';
+  const leg = 'L / R = FACING THE HOOD · FLOW → FAN';
+  const lw = ctx.measureText(leg).width + 14;
+  ctx.fillStyle = '#0a0a0fdd'; ctx.fillRect(8, 8, lw, 22); ctx.strokeStyle = '#60efff'; ctx.lineWidth = 1; ctx.strokeRect(8, 8, lw, 22);
+  ctx.fillStyle = '#60efff'; ctx.textBaseline = 'middle'; ctx.fillText(leg, 15, 19);
+  ctx.font = '9px system-ui'; ctx.fillStyle = '#7aa89a';
+  ctx.fillText('— H (cyan)   — V (green)   - - S (yellow)   ? ft = not measured', 10, 42);
+  if (state.demo) { const t = 'DEMO DATA · NOT A REAL SITE'; ctx.font = 'bold 11px system-ui'; const tw = ctx.measureText(t).width + 16; const by = (lw + tw + 24 > w) ? 52 : 8, bx = by === 8 ? w - tw - 8 : 8; ctx.fillStyle = '#ffcc00'; ctx.fillRect(bx, by, tw, 24); ctx.fillStyle = '#141000'; ctx.fillText(t, bx + 8, by + 12); }
   ctx.restore();
 }
 
-// Pointer handling with capture (works on iOS)
+// ========== POINTERS: tap / drag / pan / pinch (iOS + desktop) ==========
+function startPinch(){
+  const [p1, p2] = [...pointers.values()];
+  pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, m0: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }, cam0: { ...cam } };
+  drawing = false; currentPath = []; dragging = null; panning = null;
+}
 function onPointerDown(e){
   e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
-  const p = toLocal(e.clientX, e.clientY);
-
-  if (state.freehand) {
-    drawing = true;
-    currentPath = [p];
-    return;
+  try { canvas.setPointerCapture(e.pointerId); } catch(_){}
+  pointers.set(e.pointerId, screenPt(e));
+  if (pointers.size === 2) { startPinch(); draw(); return; }
+  if (pointers.size > 2) return;
+  const sp = screenPt(e), p = toLocal(e.clientX, e.clientY);
+  if (ghosts) {
+    const gn = hitNode(p.x, p.y, ghosts.nodes.filter(n => !n.existing));
+    if (gn) { gn.rejected = !gn.rejected; renderGhostPanel(); draw(); return; }
+    const ge = hitEdge(p.x, p.y, ghosts.nodes, ghosts.edges);
+    if (ge) { ge.rejected = !ge.rejected; renderGhostPanel(); draw(); return; }
   }
-
-  const hit = hitNode(p.x, p.y);
-  if (state.tool === 'select') {
+  if (ui.freehand) { drawing = true; currentPath = [p]; return; }
+  // tight node hit first, then segments, then the finger-friendly padded node hit (short segments stay tappable)
+  let hit = hitNode(p.x, p.y, null, 2);
+  const edgeHit = hit ? null : hitEdge(p.x, p.y);
+  if (!hit && !edgeHit) hit = hitNode(p.x, p.y);
+  if (ui.tool === 'link') {
     if (hit) {
-      selected = hit.id;
-      dragging = { node: hit, dx: p.x - hit.x, dy: p.y - hit.y };
-    } else {
-      selected = null;
+      if (!ui.linkFrom) { ui.linkFrom = hit.id; sel = [hit.id]; }
+      else if (ui.linkFrom !== hit.id) { pushHist(); const ed = DuctCore.addEdge(state, ui.linkFrom, hit.id); if (!ed) hist.pop(); ui.linkFrom = null; sel = []; selEdge = ed ? ed.id : null; changed(); return; }
+      draw(); renderInspector(); return;
     }
-  } else {
-    const n = { id: uid(), type: state.tool, x: p.x, y: p.y, label: state.tool };
-    state.nodes.push(n);
-    selected = n.id;
+    panning = { sx: sp.x, sy: sp.y, cx: cam.x, cy: cam.y, moved: false }; return;
   }
-  draw();
-  audit();
-}
-
-function onPointerMove(e){
-  if (!canvas.hasPointerCapture(e.pointerId)) return;
-  e.preventDefault();
-  const p = toLocal(e.clientX, e.clientY);
-
-  if (drawing && state.freehand) {
-    currentPath.push(p);
-    draw();
+  if (ui.tool === 'note') {
+    const text = (window.prompt('Note text (no codes, keys or PINs):') || '').trim();
+    if (text) { pushHist(); state.notes.push({ id: uid(), x: p.x, y: p.y, text: text.slice(0, 80), demo: state.demo || undefined }); changed(); }
     return;
   }
-
+  if (ui.tool === 'select' || hit || edgeHit) {
+    if (hit) {
+      selEdge = null;
+      if (!sel.includes(hit.id)) { sel.push(hit.id); if (sel.length > 2) sel.shift(); }
+      dragging = { node: hit, dx: p.x - hit.x, dy: p.y - hit.y, moved: false };
+    } else {
+      const he = edgeHit;
+      if (he) { selEdge = he.id; sel = []; draw(); renderInspector(); return; }
+      panning = { sx: sp.x, sy: sp.y, cx: cam.x, cy: cam.y, moved: false };
+    }
+    draw(); renderInspector(); return;
+  }
+  // place a new node
+  pushHist();
+  const n = { id: uid(), type: ui.tool, x: Math.round(p.x), y: Math.round(p.y), label: ui.tool };
+  if (n.type === 'collar') { const hood = state.nodes.find(x => x.type === 'hood'); n.side = hood ? (n.x < hood.x ? 'L' : 'R') : null; }
+  if (n.type === 'fan') { n.fanType = ui.fanType; if (ui.fanType === 'upblast') n.curb = true; if (ui.fanType === 'inline') n.panelsBothSides = null; }
+  if (n.type === 'pcu') { n.filterStages = []; n.serviceSide = null; }
+  if (state.demo) n.demo = true;
+  state.nodes.push(n);
+  sel = [n.id]; selEdge = null;
+  changed();
+}
+function onPointerMove(e){
+  if (!pointers.has(e.pointerId)) return;
+  e.preventDefault();
+  pointers.set(e.pointerId, screenPt(e));
+  if (pinch && pointers.size >= 2) {
+    const [p1, p2] = [...pointers.values()];
+    const d = Math.hypot(p1.x - p2.x, p1.y - p2.y), m = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    const s = Math.max(0.25, Math.min(4, pinch.cam0.s * d / pinch.d0));
+    const wx = (pinch.m0.x - pinch.cam0.x) / pinch.cam0.s, wy = (pinch.m0.y - pinch.cam0.y) / pinch.cam0.s;
+    cam.s = s; cam.x = m.x - wx * s; cam.y = m.y - wy * s; draw(); return;
+  }
+  const p = toLocal(e.clientX, e.clientY);
+  if (drawing && ui.freehand) { currentPath.push(p); draw(); return; }
   if (dragging) {
-    dragging.node.x = p.x - dragging.dx;
-    dragging.node.y = p.y - dragging.dy;
-    draw();
+    if (!dragging.moved) { pushHist(); dragging.moved = true; }
+    dragging.node.x = Math.round(p.x - dragging.dx); dragging.node.y = Math.round(p.y - dragging.dy); draw(); return;
+  }
+  if (panning) {
+    const sp = screenPt(e); const dx = sp.x - panning.sx, dy = sp.y - panning.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 4) panning.moved = true;
+    cam.x = panning.cx + dx; cam.y = panning.cy + dy; draw();
   }
 }
-
 function onPointerUp(e){
-  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-  if (drawing && state.freehand && currentPath.length > 1) {
-    state.freehandPaths.push(currentPath);
-  }
-  drawing = false;
-  currentPath = [];
-  dragging = null;
+  try { if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch(_){}
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; if (pointers.size === 1) { const [p] = [...pointers.values()]; panning = { sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: true }; } return; }
+  if (drawing && ui.freehand && currentPath.length > 1) { pushHist(); state.freehandPaths.push(currentPath.map(q => ({ x: Math.round(q.x), y: Math.round(q.y) }))); autosave(); }
+  if (panning && !panning.moved && ui.tool !== 'link') { sel = []; selEdge = null; renderInspector(); }
+  if (dragging && dragging.moved) autosave();
+  drawing = false; currentPath = []; dragging = null; panning = null;
   draw();
 }
-
 canvas.addEventListener('pointerdown', onPointerDown);
 canvas.addEventListener('pointermove', onPointerMove);
 canvas.addEventListener('pointerup', onPointerUp);
 canvas.addEventListener('pointercancel', onPointerUp);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const sp = screenPt(e), f = Math.exp(-e.deltaY * 0.0015);
+  const s = Math.max(0.25, Math.min(4, cam.s * f)), wx = (sp.x - cam.x) / cam.s, wy = (sp.y - cam.y) / cam.s;
+  cam.s = s; cam.x = sp.x - wx * s; cam.y = sp.y - wy * s; draw();
+}, { passive: false });
+['gesturestart', 'gesturechange'].forEach(t => $('boardWrap').addEventListener(t, e => e.preventDefault()));
 
-// tools
-const TOOLS = ['hood','appliance','collar','elbow','duct','panel','fan','select'];
-function buildTools(){
-  const bar = document.getElementById('toolBar');
-  bar.innerHTML = '';
-  TOOLS.forEach(t => {
-    const b = document.createElement('button');
-    b.className = 'tool' + (state.tool === t && !state.freehand ? ' on' : '');
-    b.textContent = t.toUpperCase();
-    b.onclick = () => {
-      state.tool = t;
-      state.freehand = false;
-      document.getElementById('btnFreehand').classList.remove('on');
-      buildTools();
-    };
-    bar.appendChild(b);
-  });
+function zoomAt(f){ const { w, h } = viewSize(); const cx = w / 2, cy = h / 2; const s = Math.max(0.25, Math.min(4, cam.s * f)); const wx = (cx - cam.x) / cam.s, wy = (cy - cam.y) / cam.s; cam.s = s; cam.x = cx - wx * s; cam.y = cy - wy * s; draw(); }
+function fitView(){
+  const { w, h } = viewSize();
+  const pts = [];
+  state.nodes.forEach(n => { const b = nodeBox(n); pts.push({ x: b.x - 20, y: b.y - 20 }, { x: b.x + b.w + 20, y: b.y + b.h + 20 }); });
+  lastLabelBoxes.forEach(b => pts.push({ x: b.x - 6 / cam.s, y: b.y - 6 / cam.s }, { x: b.x + b.w + 6 / cam.s, y: b.y + b.h + 6 / cam.s }));
+  state.freehandPaths.forEach(p => p.forEach(q => pts.push(q)));
+  (state.notes || []).forEach(q => pts.push(q));
+  if (ghosts) ghosts.nodes.forEach(q => pts.push(q));
+  if (!pts.length) { cam = { s: 1, x: 40, y: 40 }; draw(); return; }
+  const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x)), minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+  const top = 52, pad = 16, bw = Math.max(maxX - minX, 60), bh = Math.max(maxY - minY, 60);
+  const s = Math.max(0.25, Math.min(2, Math.min((w - 2 * pad) / bw, (h - top - 64) / bh)));
+  cam.s = s; cam.x = (w - bw * s) / 2 - minX * s; cam.y = top + (h - top - 64 - bh * s) / 2 - minY * s; draw();
+  if (!fitView._again) { fitView._again = true; fitView(); fitView._again = false; }   // labels resize with zoom: settle once more
 }
 
-document.getElementById('btnFreehand').onclick = () => {
-  state.freehand = !state.freehand;
-  document.getElementById('btnFreehand').classList.toggle('on', state.freehand);
-  if (state.freehand) state.tool = 'select';
-  buildTools();
+// ========== TOOLS ==========
+const TOOLS = [['hood','HOOD'],['appliance','APPLIANCE'],['collar','COLLAR'],['tee','TEE / Y'],['elbow','ELBOW'],['duct','DUCT'],['panel','PANEL'],['roof','ROOF PEN'],['fan','FAN'],['pcu','PCU'],['note','NOTE'],['link','LINK A→B'],['select','SELECT']];
+function buildTools(){
+  const bar = $('toolBar'); bar.innerHTML = '';
+  TOOLS.forEach(([t, name]) => {
+    const b = document.createElement('button');
+    b.className = 'tool' + (ui.tool === t && !ui.freehand ? ' on' : ''); b.textContent = name; b.dataset.tool = t;
+    b.onclick = () => { ui.tool = t; ui.freehand = false; ui.linkFrom = null; $('btnFreehand').classList.remove('on'); $('btnFreehand').textContent = 'FREEHAND ON'; buildTools(); hint(); draw(); };
+    bar.appendChild(b);
+  });
+  buildFanPicker();
+}
+function buildFanPicker(){
+  const fp = $('fanPicker'); fp.innerHTML = '';
+  fp.style.display = (ui.tool === 'fan' && !ui.freehand) ? 'flex' : 'none';
+  DuctCore.FAN_TYPES.forEach(t => {
+    const b = document.createElement('button'); b.className = 'ghost' + (ui.fanType === t ? ' on' : ''); b.textContent = t.toUpperCase(); b.dataset.fan = t; b.title = DuctCore.FAN_LABEL[t];
+    b.onclick = () => { ui.fanType = t; buildFanPicker(); hint(); };
+    fp.appendChild(b);
+  });
+}
+function setFanType(n, ft){ n.fanType = ft; if (ft === 'upblast') n.curb = true; else delete n.curb; if (ft === 'inline' && !('panelsBothSides' in n)) n.panelsBothSides = null; }
+const FAN_HELP = { Upblast: 'Roof-mounted on a curb, hinge kit.', Utility: 'Utility / belt-drive cabinet fan with a discharge stack.', Inline: 'Mid-duct, NOT on a curb, access panels on both sides.', Industrial: 'High-temp / heavy-duty — add a custom note on the fan node.', Unknown: 'Type not known yet.' };
+function syncFanHelp(){ const v = $('fanType').value; $('fanTypeHelp').textContent = FAN_HELP[v] || ''; ui.fanType = DuctCore.normFanType(v) || 'unknown'; }
+function hint(){
+  const H = { fan: 'Pick the fan type above, then tap the map. Upblast / utility / industrial discharge at the top; an inline fan sits in the run.', pcu: 'Tap the map to drop a PCU in the run (flow in and out). Pick its filter stages in the inspector.', select: 'Tap a node or segment to edit it. Tap two nodes = A then B. Drag empty space to pan, pinch to zoom.', link: ui.linkFrom ? 'Now tap the downstream node (toward the fan).' : 'Tap the upstream node, then the downstream node.', note: 'Tap where the note points. Labels auto-offset so they never cover nodes.' };
+  $('mapHint').textContent = ui.freehand ? 'Freehand: sketch with one finger; pinch still zooms. Then CONVERT SKETCH.' : (H[ui.tool] || 'Tap the canvas to drop a ' + ui.tool + '. Tap an existing node to select it.');
+}
+$('btnFreehand').onclick = () => {
+  ui.freehand = !ui.freehand;
+  $('btnFreehand').classList.toggle('on', ui.freehand);
+  $('btnFreehand').textContent = ui.freehand ? 'FREEHAND OFF' : 'FREEHAND ON';
+  if (ui.freehand) ui.tool = 'select';
+  buildTools(); hint();
 };
+$('btnSketchView').onclick = () => { ui.sketchView = { show: 'dim', dim: 'hide', hide: 'show' }[ui.sketchView]; $('btnSketchView').textContent = 'SKETCH: ' + ui.sketchView.toUpperCase(); draw(); };
+$('btnClearSketch').onclick = () => { if (!state.freehandPaths.length) return; pushHist(); state.freehandPaths = []; ghosts = null; renderGhostPanel(); changed(); };
 
-// map controls
-document.getElementById('btnConnect').onclick = () => {
-  if (state.nodes.length >= 2) {
-    const a = state.nodes[state.nodes.length - 2];
-    const b = state.nodes[state.nodes.length - 1];
-    state.edges.push({ from: a.id, to: b.id });
-    draw(); audit();
+// ========== GRAPH CONTROLS ==========
+$('btnConnect').onclick = () => {
+  if (state.nodes.length < 2) return;
+  const a = state.nodes[state.nodes.length - 2], b = state.nodes[state.nodes.length - 1];
+  pushHist(); if (!DuctCore.addEdge(state, a.id, b.id)) hist.pop(); changed();
+};
+$('btnConnectSel').onclick = () => {
+  if (sel.length !== 2) { alert('Select two nodes first (SELECT tool: tap A, then B). Flow goes A → B.'); return; }
+  pushHist(); const e = DuctCore.addEdge(state, sel[0], sel[1]); if (!e) { hist.pop(); alert('Those two are already connected that way.'); return; }
+  selEdge = e.id; sel = []; changed();
+};
+$('btnReverse').onclick = () => {
+  if (!state.edges.length) return;
+  pushHist();
+  const e = state.edges.find(x => x.id === selEdge);
+  if (e) DuctCore.reverseEdge(e); else state.edges.forEach(DuctCore.reverseEdge);
+  changed();
+};
+$('btnUndo').onclick = () => {
+  if (!hist.length) return;
+  const prev = JSON.parse(hist.pop()); const demo = state.demo; loadInto(prev); state.demo = demo;
+  sel = []; selEdge = null; changed();
+};
+$('btnTidy').onclick = () => {
+  if (!state.nodes.length) return;
+  pushHist(); const r = DuctCore.tidy(state);
+  if (!r.ok) { hist.pop(); alert(r.reason); return; }
+  changed(); fitView();
+};
+$('btnClear').onclick = () => {
+  if (!state.nodes.length && !state.freehandPaths.length && !(state.notes || []).length) return;
+  if (!confirm('Clear the whole map? (UNDO can bring it back this session.)')) return;
+  pushHist(); state.nodes = []; state.edges = []; state.freehandPaths = []; state.notes = []; ghosts = null; sel = []; selEdge = null;
+  renderGhostPanel(); changed();
+};
+$('zIn').onclick = () => zoomAt(1.25);
+$('zOut').onclick = () => zoomAt(1 / 1.25);
+$('zFit').onclick = fitView;
+
+// ========== INSPECTOR ==========
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function renderInspector(){
+  const box = $('inspector');
+  const e = state.edges.find(x => x.id === selEdge);
+  const n = sel.length ? DuctCore.node(state, sel[sel.length - 1]) : null;
+  if (e) {
+    const a = DuctCore.node(state, e.from), b = DuctCore.node(state, e.to);
+    box.innerHTML = `<div class="text-xs tracking-widest text-cyan-300">SEGMENT · ${esc(a ? NODE_LABEL(a) : '?')} → ${esc(b ? NODE_LABEL(b) : '?')}</div>
+      <div class="row"><span class="text-[11px] text-[#7aa89a]">Orientation</span><span class="seg">${DuctCore.ORIENTS.map(o => `<button class="ghost${e.orientation === o ? ' on' : ''}" data-ori="${o}">${o.toUpperCase()}</button>`).join('')}</span></div>
+      <div class="row"><label style="margin:0">Length (ft, tape)</label><input id="insLen" type="number" inputmode="decimal" min="0" step="0.5" value="${e.lengthFt != null ? e.lengthFt : ''}" placeholder="not measured" style="width:140px"/>
+      <button class="ghost" id="insRev">REVERSE</button><button class="ghost" id="insSnap">SNAP TO ORIENTATION</button><button class="ghost" id="insDelE" style="color:#ff0080">DELETE</button></div>
+      ${e.lengthInferred ? '<div class="text-[10px] text-[#ffcc00] mt-1">Length came from an old map label — confirm with a tape.</div>' : ''}`;
+    box.style.display = 'block';
+    box.querySelectorAll('[data-ori]').forEach(btn => btn.onclick = () => { pushHist(); e.orientation = btn.dataset.ori; delete e.orientationInferred; snapEdge(e); changed(); });
+    $('insLen').onchange = ev => { pushHist(); const v = ev.target.value === '' ? null : +ev.target.value; e.lengthFt = (v != null && v >= 0) ? v : null; delete e.lengthInferred; changed(); };
+    $('insRev').onclick = () => { pushHist(); DuctCore.reverseEdge(e); changed(); };
+    $('insSnap').onclick = () => { pushHist(); snapEdge(e, true); changed(); };
+    $('insDelE').onclick = () => { pushHist(); state.edges = state.edges.filter(x => x !== e); selEdge = null; changed(); };
+    return;
   }
+  if (n) {
+    const types = ['hood','appliance','collar','tee','elbow','duct','panel','roof','fan','pcu'];
+    box.innerHTML = `<div class="text-xs tracking-widest text-cyan-300">NODE · ${esc(NODE_LABEL(n))}${sel.length === 2 ? ' <span class="text-[#7aa89a]">(A→B selected: CONNECT SELECTED links them)</span>' : ''}</div>
+      <div class="row"><label style="margin:0">Type</label><select id="insType" style="width:150px">${types.map(t => `<option${t === n.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <label style="margin:0">Label</label><input id="insLabel" value="${esc(n.label)}" style="width:170px"/></div>
+      ${n.type === 'collar' ? `<div class="row"><span class="text-[11px] text-[#7aa89a]">Side (facing the hood)</span><span class="seg"><button class="ghost${n.side === 'L' ? ' on' : ''}" data-side="L">LEFT</button><button class="ghost${n.side === 'R' ? ' on' : ''}" data-side="R">RIGHT</button><button class="ghost${!n.side ? ' on' : ''}" data-side="">UNSET</button></span></div>` : ''}
+      ${n.type === 'fan' ? `<div class="row"><label style="margin:0">Fan type</label><select id="insFanType" style="width:260px">${DuctCore.FAN_TYPES.map(t => `<option value="${t}"${t === fanKind(n) ? ' selected' : ''}>${esc(DuctCore.FAN_LABEL[t])}</option>`).join('')}</select></div>
+        ${fanKind(n) === 'inline' ? `<div class="row"><label style="margin:0">Access panels both sides</label><select id="insPanels" style="width:170px"><option value=""${n.panelsBothSides == null ? ' selected' : ''}>not checked</option><option value="yes"${n.panelsBothSides === true ? ' selected' : ''}>yes</option><option value="no"${n.panelsBothSides === false ? ' selected' : ''}>no</option></select><span class="text-[11px] text-[#7aa89a]">Inline: in the duct, no curb. Flow in AND out.</span></div>` : ''}
+        <div class="row"><label style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="${fanKind(n) === 'industrial' ? 'custom / high-temp details' : 'optional'}" style="width:260px"/></div>` : ''}
+      ${n.type === 'pcu' ? `<div class="row"><span class="text-[11px] text-[#7aa89a]">Filter stages — tap to add, in flow order</span></div>
+        <div class="row">${DuctCore.PCU_PRESETS.map(p => `<button class="ghost" data-stage="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>
+        <div class="row"><input id="insStageTxt" placeholder="other stage (plain label)" maxlength="40" style="width:200px"/><button class="ghost" id="insStageAdd">ADD</button></div>
+        <div class="row" id="stageList">${(n.filterStages || []).map((s, i) => `<span class="stage-chip">${i + 1}. ${esc(s)}<button data-up="${i}" aria-label="move earlier">▲</button><button data-del="${i}" aria-label="remove">✕</button></span>`).join('') || '<span class="text-[11px] text-[#ffcc00]">No stages listed yet (nothing is auto-filled).</span>'}</div>
+        <div class="row"><span class="text-[11px] text-[#7aa89a]">Service / access side</span><span class="seg">${[['L','LEFT'],['R','RIGHT'],['front','FRONT'],['rear','REAR'],['top','TOP'],['','UNSET']].map(([v, t]) => `<button class="ghost${(n.serviceSide || '') === v ? ' on' : ''}" data-svc="${v}">${t}</button>`).join('')}</span></div>
+        <div class="row"><label style="margin:0">Note</label><input id="insNote" value="${esc(n.note || '')}" maxlength="200" placeholder="optional" style="width:260px"/></div>` : ''}
+      <div class="row"><label style="margin:0">Photo ref</label><input id="insPhoto" value="${esc((n.photoRefs || []).join(', '))}" placeholder="e.g. IMG_2041.HEIC" style="width:200px"/>
+      <button class="ghost" id="insDelN" style="color:#ff0080">DELETE NODE</button></div>`;
+    box.style.display = 'block';
+    $('insType').onchange = ev => { pushHist(); n.type = ev.target.value; if (n.type === 'collar' && !('side' in n)) n.side = null; if (n.type === 'fan') setFanType(n, DuctCore.normFanType(n.fanType) || 'unknown'); if (n.type === 'pcu') { n.filterStages = DuctCore.cleanStages(n.filterStages); if (!('serviceSide' in n)) n.serviceSide = null; } changed(); };
+    if ($('insFanType')) $('insFanType').onchange = ev => { pushHist(); setFanType(n, ev.target.value); changed(); };
+    if ($('insPanels')) $('insPanels').onchange = ev => { pushHist(); n.panelsBothSides = ev.target.value === 'yes' ? true : ev.target.value === 'no' ? false : null; changed(); };
+    if ($('insNote')) $('insNote').onchange = ev => { pushHist(); const v = ev.target.value.trim().slice(0, 200); if (v) n.note = v; else delete n.note; changed(); };
+    box.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { pushHist(); n.filterStages = DuctCore.cleanStages((n.filterStages || []).concat(b.dataset.stage)); changed(); });
+    if ($('insStageAdd')) $('insStageAdd').onclick = () => { const v = $('insStageTxt').value.trim(); if (!v) return; pushHist(); n.filterStages = DuctCore.cleanStages((n.filterStages || []).concat(v)); changed(); };
+    box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { pushHist(); n.filterStages.splice(+b.dataset.del, 1); changed(); });
+    box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; if (i < 1) return; pushHist(); const a = n.filterStages; [a[i - 1], a[i]] = [a[i], a[i - 1]]; changed(); });
+    box.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => { pushHist(); n.serviceSide = b.dataset.svc || null; changed(); });
+    $('insLabel').onchange = ev => { pushHist(); n.label = ev.target.value.slice(0, 60); changed(); };
+    $('insPhoto').onchange = ev => { pushHist(); n.photoRefs = ev.target.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 10); changed(); };
+    box.querySelectorAll('[data-side]').forEach(btn => btn.onclick = () => { pushHist(); n.side = btn.dataset.side || null; changed(); });
+    $('insDelN').onclick = () => { pushHist(); DuctCore.removeNode(state, n.id); sel = []; changed(); };
+    return;
+  }
+  box.style.display = 'none'; box.innerHTML = '';
+}
+// move the downstream node so the segment really is horizontal / vertical / 45° with its length
+function snapEdge(e, force){
+  let a = DuctCore.node(state, e.from), b = DuctCore.node(state, e.to); if (!a || !b) return;
+  // only move a leaf end (a node with just this one segment), so merges never collapse; TIDY straightens the rest
+  const deg = n => state.edges.filter(x => x.from === n.id || x.to === n.id).length;
+  if (!force) { if (deg(b) === 1) {} else if (deg(a) === 1) { const t = a; a = b; b = t; } else return; }
+  const cur = Math.hypot(b.x - a.x, b.y - a.y);
+  const L = e.lengthFt > 0 ? Math.max(60, Math.min(300, e.lengthFt * 6)) : Math.max(60, cur);
+  if (e.orientation === 'vertical') { b.x = a.x; b.y = a.y + (b.y <= a.y ? -L : L); }
+  else if (e.orientation === 'horizontal') { b.y = a.y; b.x = a.x + (b.x >= a.x ? L : -L); }
+  else if (e.orientation === 'sloped') { const sx = b.x >= a.x ? 1 : -1, sy = b.y <= a.y ? -1 : 1; b.x = a.x + sx * L * .707; b.y = a.y + sy * L * .707; }
+  b.x = Math.round(b.x); b.y = Math.round(b.y);
+}
+
+// ========== CONVERT SKETCH (freehand -> proposed structure) ==========
+$('btnConvert').onclick = () => {
+  if (!state.freehandPaths.length) { alert('Draw with FREEHAND first, then CONVERT SKETCH.'); return; }
+  ghosts = DuctCore.convertSketch(state.freehandPaths, state.nodes, { snap: 30 / Math.max(cam.s, .5) });
+  if (!ghosts.nodes.length) { ghosts = null; alert('Could not read a duct path from that sketch. Try longer, cleaner strokes.'); return; }
+  ui.freehand = false; $('btnFreehand').classList.remove('on'); $('btnFreehand').textContent = 'FREEHAND ON'; ui.tool = 'select'; buildTools();
+  ui.sketchView = 'dim'; $('btnSketchView').textContent = 'SKETCH: DIM';
+  renderGhostPanel(); hint(); draw();
 };
-document.getElementById('btnUndo').onclick = () => {
-  state.nodes.pop();
-  if (state.edges.length) state.edges.pop();
-  draw(); audit();
-};
-document.getElementById('btnClear').onclick = () => {
-  state.nodes = []; state.edges = []; state.freehandPaths = [];
-  selected = null;
-  draw(); audit();
-};
-document.getElementById('btnDemo').onclick = () => {
-  state.nodes = [
-    { id: 'h1', type: 'hood', x: 180, y: 180, label: 'Main Hood 12ft' },
-    { id: 'c1', type: 'collar', x: 180, y: 260, label: 'Collar' },
-    { id: 'd1', type: 'duct', x: 380, y: 260, label: '30ft' },
-    { id: 'f1', type: 'fan', x: 560, y: 260, label: 'Upblast' }
-  ];
-  state.edges = [
-    { from: 'h1', to: 'c1' },
-    { from: 'c1', to: 'd1' },
-    { from: 'd1', to: 'f1' }
-  ];
-  state.freehandPaths = [];
-  cam.s = 1; cam.x = 40; cam.y = 40;
-  sizeCanvas();
-  draw();
-  audit();
+function renderGhostPanel(){
+  const p = $('ghostPanel');
+  if (!ghosts) { p.style.display = 'none'; return; }
+  const nn = ghosts.nodes.filter(n => !n.existing), kn = nn.filter(n => !n.rejected).length, ke = ghosts.edges.filter(e => !e.rejected).length;
+  const types = {}; nn.filter(n => !n.rejected).forEach(n => { const k = n.type + (n.side ? ' ' + n.side : ''); types[k] = (types[k] || 0) + 1; });
+  $('ghostInfo').innerHTML = `<b style="color:#ff0080">PROPOSED FROM SKETCH (ghosts)</b> — ${kn} node(s), ${ke} segment(s), ${ghosts.stats.merges} merge(s): ${esc(Object.entries(types).map(([k, v]) => v + '× ' + k).join(', '))}.<br>
+    <span class="text-[11px] text-[#7aa89a]">Tap a ghost node or segment to reject / restore it. Lengths stay "not measured" until you enter tape lengths. Roof penetration is never guessed — place it with ROOF PEN.</span>`;
+  p.style.display = 'block';
+}
+$('btnGhostReject').onclick = () => { ghosts = null; renderGhostPanel(); draw(); };
+$('btnGhostAccept').onclick = () => {
+  if (!ghosts) return;
+  pushHist();
+  const idMap = new Map();
+  ghosts.nodes.forEach(n => {
+    if (n.existing) { idMap.set(n.gid, n.gid); return; }
+    if (n.rejected) return;
+    const id = uid(); idMap.set(n.gid, id);
+    const nn = { id, type: n.type, x: n.x, y: n.y, label: n.label || n.type, fromSketch: true };
+    if (n.type === 'collar') nn.side = n.side || null;
+    if (n.type === 'fan') nn.fanType = 'unknown';      // retype it (upblast / utility / inline / industrial) after accepting
+    if (state.demo) nn.demo = true;
+    state.nodes.push(nn);
+  });
+  ghosts.edges.forEach(e => { if (e.rejected) return; const a = idMap.get(e.from), b = idMap.get(e.to); if (a && b) DuctCore.addEdge(state, a, b, { orientation: e.orientation, lengthFt: null, fromSketch: true }); });
+  ghosts = null; renderGhostPanel(); changed();
 };
 
-document.getElementById('zIn').onclick = () => { cam.s = Math.min(cam.s * 1.25, 4); draw(); };
-document.getElementById('zOut').onclick = () => { cam.s = Math.max(cam.s / 1.25, 0.3); draw(); };
-document.getElementById('zFit').onclick = () => { cam.s = 1; cam.x = 40; cam.y = 40; draw(); };
+// ========== DEMO / SAMPLE SANDBOX ==========
+function demoGraph(){
+  const N = (id, type, x, y, label, extra) => Object.assign({ id, type, x, y, label, demo: true }, extra || {});
+  const E = (from, to, orientation, lengthFt) => ({ id: 'de_' + from + to, from, to, orientation, lengthFt, demo: true });
+  return { mapVersion: 2, demo: true, pieces: [], freehandPaths: [], notes: [],
+    nodes: [N('dh', 'hood', 0, 0, 'DEMO hood'), N('dcl', 'collar', 0, 0, 'collar', { side: 'L' }), N('dcr', 'collar', 0, 0, 'collar', { side: 'R' }), N('dt', 'tee', 0, 0, 'tee'), N('de', 'elbow', 0, 0, 'elbow'), N('dr', 'roof', 0, 0, 'roof'), N('df', 'fan', 0, 0, 'DEMO upblast', { curb: true, fanType: 'upblast' })],
+    edges: [E('dh', 'dcl', 'vertical', 1), E('dh', 'dcr', 'vertical', 1), E('dcl', 'dt', 'vertical', 3), E('dcr', 'dt', 'vertical', 3), E('dt', 'de', 'horizontal', 10), E('de', 'dr', 'vertical', 20), E('dr', 'df', 'vertical', 4)] };
+}
+function setDemo(on){
+  if (on === !!state.demo) return;
+  if (on) { realStash = { g: graphFields(), hist }; hist = []; loadInto({ mapVersion: 2, demo: true }); state.demo = true; }
+  else { loadInto(realStash ? realStash.g : {}); state.demo = false; hist = realStash ? realStash.hist : []; realStash = null; }
+  ghosts = null; sel = []; selEdge = null;
+  document.body.classList.toggle('demo', !!state.demo);
+  $('btnDemoToggle').classList.toggle('on', !!state.demo); $('btnDemoToggle').setAttribute('aria-pressed', String(!!state.demo));
+  $('demoState').textContent = state.demo ? 'ON' : 'OFF';
+  $('btnDemo').style.display = state.demo ? '' : 'none';
+  $('btnSample').style.display = state.demo ? '' : 'none';
+  renderGhostPanel(); changed(); renderLib(); fitView();
+}
+$('btnDemoToggle').onclick = () => setDemo(!state.demo);
+$('btnDemo').onclick = () => {
+  if (!state.demo) return;
+  pushHist(); loadInto(demoGraph()); state.demo = true; DuctCore.tidy(state); changed(); fitView();
+};
 
-// describe
-document.getElementById('btnDescribe').onclick = () => {
-  const parsed = parseDescribe(document.getElementById('describe').value);
-  document.getElementById('parsePreview').textContent = JSON.stringify(parsed);
+// ========== DESCRIBE ==========
+$('btnDescribe').onclick = () => {
+  const parsed = parseDescribe($('describe').value);
+  $('parsePreview').textContent = JSON.stringify(parsed);
+  pushHist();
   state.nodes = []; state.edges = [];
-  let x = 120, y = 180;
-  parsed.hoods.forEach((h, i) => {
-    const id = 'h' + i;
-    state.nodes.push({ id, type: 'hood', x, y, label: h.label + ' ' + h.len + 'ft' });
-    x += 160;
+  const mk = (type, label, extra) => { const n = Object.assign({ id: uid(), type, x: 0, y: 0, label }, extra || {}); if (state.demo) n.demo = true; state.nodes.push(n); return n; };
+  const hoods = parsed.hoods.map(h => mk('hood', h.label + (h.len ? ' ' + h.len + 'ft' : '') + ' hood'));
+  let head = null;
+  if (hoods.length > 1) { head = mk('tee', 'merge'); hoods.forEach(h => DuctCore.addEdge(state, h.id, head.id, { orientation: 'vertical', lengthFt: null })); }
+  else head = hoods[0] || null;
+  parsed.ducts.forEach(d => {
+    const ori = d.kind === 'vertical' ? 'vertical' : d.kind === 'slant' ? 'sloped' : 'horizontal';
+    const n = mk(d.kind === '90' ? 'elbow' : 'elbow', d.len + 'ft ' + d.kind);
+    if (head) DuctCore.addEdge(state, head.id, n.id, { orientation: ori, lengthFt: d.len });
+    head = n;
   });
-  parsed.ducts.forEach((d, i) => {
-    const id = 'd' + i;
-    const ny = d.kind === 'vertical' ? y + 90 : y;
-    state.nodes.push({ id, type: 'duct', x, y: ny, label: d.len + 'ft ' + d.kind });
-    if (state.nodes.length > 1) state.edges.push({ from: state.nodes[state.nodes.length - 2].id, to: id });
-    x += Math.min(d.len * 3, 180);
-  });
-  const fanId = 'fan';
-  state.nodes.push({ id: fanId, type: 'fan', x, y, label: parsed.fan });
-  if (state.nodes.length > 1) state.edges.push({ from: state.nodes[state.nodes.length - 2].id, to: fanId });
-  // Switch to map first so the canvas has real size, then draw
+  // equipment chain, in flow order: PCU -> inline fan -> discharge fan. The Setup fan type fills in only when the words don't say.
+  const setupFt = DuctCore.normFanType($('fanType') && $('fanType').value) || 'unknown';
+  const termFt = parsed.fan || (setupFt !== 'inline' ? setupFt : null);
+  const wantInline = parsed.inlineFan || (!parsed.fan && setupFt === 'inline');
+  const chain = [];
+  if (parsed.pcu) chain.push(mk('pcu', 'pcu', { filterStages: [], serviceSide: null }));
+  if (wantInline) chain.push(mk('fan', 'fan', { fanType: 'inline', panelsBothSides: null }));
+  if (termFt) chain.push(mk('fan', 'fan', Object.assign({ fanType: termFt }, termFt === 'upblast' ? { curb: true } : {})));
+  chain.forEach((nd, i) => { if (head) DuctCore.addEdge(state, head.id, nd.id, { orientation: (i === chain.length - 1 && termFt) ? 'vertical' : 'horizontal', lengthFt: null }); head = nd; });
+  DuctCore.tidy(state);
   document.querySelector('[data-page="map"]').click();
-  setTimeout(() => { sizeCanvas(); draw(); audit(); }, 60);
+  setTimeout(() => { sizeCanvas(); changed(); fitView(); }, 60);
 };
-document.getElementById('btnSample').onclick = () => {
-  document.getElementById('describe').value = "Main line hood 12 ft, 40 feet horizontal, two stories vertical rise, then 10 ft to the upblast fan with access panels";
+$('btnSample').onclick = () => {
+  if (!state.demo) return;
+  $('describe').value = "Main line hood 12 ft, 40 feet horizontal, two stories vertical rise, then 10 ft to the upblast fan with access panels";
 };
-
-// pieces — now places a node on the map and lists it
-document.getElementById('btnAddPiece').onclick = () => {
-  const p = {
-    type: document.getElementById('pieceType').value,
-    len: +document.getElementById('pieceLen').value,
-    panels: +document.getElementById('piecePanels').value
-  };
-  state.pieces.push(p);
-  document.getElementById('pieceList').innerHTML = state.pieces.map(x => `${x.type} ${x.len}ft (${x.panels} panels)`).join('<br>');
-  // Place a corresponding node on the map
+function renderPieces(){ $('pieceList').innerHTML = state.pieces.map(x => `${esc(x.type)} ${esc(x.len)}ft (${esc(x.panels)} panels)`).join('<br>'); }
+$('btnAddPiece').onclick = () => {
+  const p = { type: $('pieceType').value, len: +$('pieceLen').value, panels: +$('piecePanels').value };
+  pushHist();
+  state.pieces.push(p); renderPieces();
   const last = state.nodes[state.nodes.length - 1];
-  const nx = last ? last.x + 120 : 160;
-  const ny = last ? last.y : 200;
-  const id = 'piece' + state.pieces.length;
-  const nodeType = p.type.toLowerCase().includes('vertical') ? 'duct' : 'duct';
-  state.nodes.push({ id, type: nodeType, x: nx, y: ny, label: p.len + 'ft ' + p.type });
-  if (last) state.edges.push({ from: last.id, to: id });
-  audit();
-  // If user is on describe page, switch to map so they see it
+  const ori = /vert/i.test(p.type) ? 'vertical' : /45|slant/i.test(p.type) ? 'sloped' : 'horizontal';
+  const n = { id: 'piece' + uid(), type: /90/.test(p.type) ? 'elbow' : 'duct', x: last ? last.x + 120 : 160, y: last ? last.y : 200, label: p.len + 'ft ' + p.type };
+  if (state.demo) n.demo = true;
+  state.nodes.push(n);
+  if (last) { const e = DuctCore.addEdge(state, last.id, n.id, { orientation: ori, lengthFt: p.len || null }); if (e) snapEdge(e); }
+  changed();
   const mapTab = document.querySelector('[data-page="map"]');
-  if (mapTab && !document.getElementById('page-map').classList.contains('on')) {
-    mapTab.click();
-  }
+  if (mapTab && !$('page-map').classList.contains('on')) mapTab.click();
   setTimeout(() => { sizeCanvas(); draw(); }, 60);
 };
 
-// compliance expanded
+// ========== COMPLIANCE ==========
 function audit(){
   const flags = [];
   let score = 100;
-  const horiz = state.pieces.filter(p => p.type === 'Horizontal').reduce((s, p) => s + p.len, 0) || 40;
-  const panels = state.pieces.reduce((s, p) => s + p.panels, 0);
-  const needed = Math.ceil(horiz / 12);
-  if (panels < needed) { flags.push({ level: 'fail', text: `Access panels: ${panels} found, ~${needed} recommended every 12 ft horizontal (NFPA 96)` }); score -= 25; }
-  else flags.push({ level: 'pass', text: `Access panels spacing looks good (~every 12 ft)` });
-  if (!state.nodes.some(n => n.type === 'fan')) { flags.push({ level: 'fail', text: 'No fan node placed' }); score -= 20; }
+  const a = DuctCore.analyze(state);
+  const horizPieces = state.pieces.filter(p => p.type === 'Horizontal').reduce((s, p) => s + (+p.len || 0), 0);
+  const horiz = Math.round((horizPieces + a.total.horizontal) * 10) / 10;
+  const panels = state.pieces.reduce((s, p) => s + (+p.panels || 0), 0) + state.nodes.filter(n => n.type === 'panel').length;
+  const hasData = state.nodes.length > 0 || state.pieces.length > 0;
+  if (horiz > 0) {
+    const needed = Math.ceil(horiz / 12);
+    if (panels < needed) { flags.push({ level: 'fail', text: `Access panels: ${panels} found, ~${needed} recommended every 12 ft horizontal (NFPA 96)` }); score -= 25; }
+    else flags.push({ level: 'pass', text: `Access panel spacing looks good (~every 12 ft)` });
+  } else flags.push({ level: 'warn', text: 'No measured horizontal length yet — panel spacing not checked (nothing assumed).' });
+  if (a.discharge === 'no-fan') { flags.push({ level: 'fail', text: 'No fan node placed' }); score -= 20; }
+  else if (a.discharge === 'no-discharge') { flags.push({ level: 'fail', text: 'No discharge fan — only inline equipment on the map. Flow has to end at an upblast, utility set or industrial fan.' }); score -= 20; }
+  else flags.push({ level: 'pass', text: `${a.terminals.length} discharge fan(s): ${a.terminals.map(f => fanKind(f)).join(', ')}` });
+  if (a.passIssues.length) flags.push({ level: 'warn', text: `${a.passIssues.length} pass-through (PCU / inline fan) with flow on one side only — it needs a segment in AND out` });
+  if (a.pcus.length) { flags.push({ level: 'info', text: 'PCU present — log filter service (stages, dates, who serviced) with this site record.' }); if (a.pcus.some(p => !(p.filterStages || []).length)) flags.push({ level: 'info', text: 'PCU filter stages not listed yet — pick them on the PCU node.' }); }
+  if (a.inlineFans.some(f => f.panelsBothSides !== true)) flags.push({ level: 'warn', text: 'Inline fan: access panels on both sides not confirmed' });
+  if (a.terminals.some(f => fanKind(f) === 'unknown')) flags.push({ level: 'warn', text: 'A discharge fan still has type Unknown — pick upblast, utility set, inline or industrial' });
   if (!state.nodes.some(n => n.type === 'hood')) { flags.push({ level: 'warn', text: 'No hood node' }); score -= 10; }
-  const fanType = document.getElementById('fanType')?.value || 'Upblast';
+  if (a.cyclic) { flags.push({ level: 'fail', text: 'Flow loops back on itself — reverse a segment so everything runs to the fan' }); score -= 20; }
+  if (a.notToFan.length) flags.push({ level: 'warn', text: `${a.notToFan.length} hood/collar node(s) do not flow to a discharge fan` });
+  if (a.fanOut.length) flags.push({ level: 'warn', text: 'A discharge fan has a segment flowing out of it — check REVERSE FLOW (only inline fans and PCUs pass flow through)' });
+  if (a.merges.length) flags.push({ level: 'pass', text: `${a.merges.length} merge junction(s) mapped (branches into one main)` });
+  if (state.edges.length && a.total.unknownLength) flags.push({ level: 'warn', text: `${a.total.unknownLength} segment(s) without a tape length` });
+  const collars = state.nodes.filter(n => n.type === 'collar');
+  if (collars.some(c => !c.side) && collars.length > 1) flags.push({ level: 'warn', text: 'Collar side (L/R, facing the hood) not set on every collar' });
+  const fanType = ($('fanType') && $('fanType').value) || 'Upblast';
   if (fanType === 'Upblast') flags.push({ level: 'pass', text: 'Upblast noted — confirm hinge kit / grease containment' });
+  if (fanType === 'Utility') flags.push({ level: 'pass', text: 'Utility set noted' });
+  if (fanType === 'Industrial') flags.push({ level: 'pass', text: 'Industrial fan noted — add a custom note on the fan node' });
   flags.push({ level: 'pass', text: 'Packet status: field as-built for owner / AHJ' });
-  if ((document.getElementById('notes')?.value || '').toLowerCase().includes('solid')) flags.push({ level: 'warn', text: 'Solid fuel mentioned — monthly inspection frequency required' });
+  if ((($('notes') && $('notes').value) || '').toLowerCase().includes('solid')) flags.push({ level: 'warn', text: 'Solid fuel mentioned — monthly inspection frequency required' });
   if (state.edges.length === 0 && state.nodes.length > 1) flags.push({ level: 'warn', text: 'Nodes present but not connected' });
-  document.getElementById('scoreBig').textContent = Math.max(0, score) + '%';
-  document.getElementById('scoreChip').textContent = 'COMPLIANCE ' + Math.max(0, score) + '%';
-  document.getElementById('mathSummary').textContent = `Horizontal ~${horiz} ft · Panels ${panels} · Nodes ${state.nodes.length} · Edges ${state.edges.length}`;
-  document.getElementById('flags').innerHTML = flags.map(f => `<div class="flag ${f.level}">${f.text}</div>`).join('');
+  const sites = loadLib().length;
+  const view = DuctCore.scoreView(sites, state.demo, hasData ? Math.max(0, score) : null);
+  $('scoreBig').textContent = view.big;
+  $('scoreChip').textContent = view.chip;
+  $('scoreChip').classList.toggle('warn', !view.scored);
+  $('mathSummary').textContent = (view.scored ? '' : (state.demo ? 'Demo sandbox — not scored. ' : sites ? 'Nothing mapped yet — not scored. ' : 'No saved sites yet — not scored. Save a real site to score it. ')) +
+    `Horizontal ${horiz || 0} ft · Vertical ${Math.round(a.total.vertical * 10) / 10} ft · Panels ${panels} · Nodes ${state.nodes.length} · Segments ${state.edges.length} · Merges ${a.merges.length}`;
+  $('flags').innerHTML = flags.map(f => `<div class="flag ${f.level}">${esc(f.text)}</div>`).join('');
+  $('graphStatus').textContent = `Nodes ${state.nodes.length} · Segments ${state.edges.length} · Merges ${a.merges.length}${a.cyclic ? ' · LOOP!' : ''} · H ${Math.round(a.total.horizontal * 10) / 10} ft · V ${Math.round(a.total.vertical * 10) / 10} ft · S ${Math.round(a.total.sloped * 10) / 10} ft · unmeasured ${a.total.unknownLength}`;
 }
 
-// library
-const LIB_KEY = 'nexus_duct_v2';
-function loadLib(){ try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch { return []; } }
+// ========== LIBRARY (+ migration of old saved maps) ==========
+function loadLib(){ try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 function saveLib(arr){ localStorage.setItem(LIB_KEY, JSON.stringify(arr)); }
+function migrateLibrary(){
+  const raw = localStorage.getItem(LIB_KEY); if (!raw) return 0;
+  const arr = loadLib(); let n = 0;
+  const out = arr.map(s => { if (s && s.state && s.state.mapVersion !== DuctCore.MAP_VERSION) { n++; return Object.assign({}, s, { state: DuctCore.migrate(s.state) }); } return s; });
+  if (n) { if (!localStorage.getItem(LIB_BACKUP_KEY)) localStorage.setItem(LIB_BACKUP_KEY, raw); saveLib(out); }
+  return n;
+}
+const META_IDS = ['name','address','ahj','tech','hoodCount','fanType','notes','siteId','assetId','fanId'];
+function readMeta(){ const m = {}; META_IDS.forEach(k => { const el = $(k); if (el) m[k] = el.value; }); return m; }
 function renderLib(){
   const arr = loadLib();
-  document.getElementById('libChip').textContent = arr.length + ' SITES';
-  document.getElementById('libList').innerHTML = arr.map((s, i) => `<div class="lib-item mb-2" data-i="${i}">${s.name || 'Untitled'} · ${s.date || ''}<br><small class="text-[#7aa89a]">Click to load</small></div>`).join('') || '<div class="text-[#7aa89a]">No saved sites yet</div>';
+  $('libChip').textContent = arr.length + (arr.length === 1 ? ' SITE' : ' SITES');
+  $('libList').innerHTML = arr.map((s, i) => `<div class="lib-item mb-2 flag" data-i="${i}" style="cursor:pointer;min-height:44px">${esc(s.name || 'Untitled')} · ${esc(s.date || '')}${s.meta && s.meta.siteId ? ' · site ' + esc(s.meta.siteId) : ''}<br><small class="text-[#7aa89a]">Tap to load</small></div>`).join('') || '<div class="text-[#7aa89a]">No saved sites yet</div>';
   document.querySelectorAll('.lib-item').forEach(el => el.onclick = () => {
-    const s = loadLib()[el.dataset.i];
-    if (s && s.state) Object.assign(state, s.state);
-    document.getElementById('name').value = s.name || '';
-    draw(); audit();
+    const s = loadLib()[el.dataset.i]; if (!s) return;
+    if (state.demo) setDemo(false);
+    pushHist();
+    if (s.state) loadInto(s.state);
+    state.demo = false;
+    $('name').value = s.name || '';
+    if (s.meta) META_IDS.forEach(k => { if ($(k) && s.meta[k] != null) $(k).value = s.meta[k]; });
+    renderPieces(); changed();
     document.querySelector('[data-page="map"]').click();
+    setTimeout(fitView, 80);
   });
+  audit();
 }
-document.getElementById('btnSave').onclick = () => {
+$('btnSave').onclick = () => {
+  if (state.demo) { alert('Demo / sample mode is on. Demo data is never saved to the library. Turn DEMO off first.'); return; }
   const arr = loadLib();
-  arr.unshift({ name: document.getElementById('name').value || 'Site ' + Date.now(), date: new Date().toLocaleString(), state: JSON.parse(JSON.stringify(state)) });
+  arr.unshift({ name: $('name').value || 'Site ' + Date.now(), date: new Date().toLocaleString(), meta: readMeta(), state: graphFields() });
   saveLib(arr.slice(0, 20));
   renderLib();
   alert('Saved to local library');
 };
-document.getElementById('btnExport').onclick = () => {
-  const blob = new Blob([JSON.stringify({ site: document.getElementById('name').value, state }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nexus-duct-site.json'; a.click();
+function download(name, obj){ const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+$('btnExport').onclick = () => {
+  if (state.demo) { alert('Demo / sample data is never exported. Turn DEMO off first.'); return; }
+  const g = graphFields(); g.nodes = g.nodes.filter(n => !n.demo); const ids = new Set(g.nodes.map(n => n.id)); g.edges = g.edges.filter(e => !e.demo && ids.has(e.from) && ids.has(e.to));
+  download('nexus-duct-site.json', { site: $('name').value, meta: readMeta(), state: g });
 };
-document.getElementById('btnPrint').onclick = () => window.print();
+function evidenceMeta(){
+  const m = readMeta();
+  const photos = window.__ductPhotoRef ? [Object.assign({ source: 'photo-intel' }, window.__ductPhotoRef)] : [];
+  return { siteId: m.siteId || null, assetId: m.assetId || null, fanId: m.fanId || null, name: m.name || null, address: m.address || null, ahj: m.ahj || null, tech: m.tech || null, fanType: m.fanType || null, hoodCount: m.hoodCount || null, photos };
+}
+$('btnEvidence').onclick = () => {
+  if (state.demo) { alert('Demo / sample data is never exported. Turn DEMO off first.'); return; }
+  let ev; try { ev = DuctCore.buildEvidence(state, evidenceMeta()); } catch (err) { alert(err.message); return; }
+  const errs = DuctCore.validateEvidence(ev);
+  if (errs.length) { alert('Export blocked — schema check failed:\n' + errs.join('\n')); return; }
+  if (!ev.system.nodes.length && !confirm('The map is empty. Export an empty evidence file anyway?')) return;
+  const tag = (ev.site.id || 'site').replace(/[^a-z0-9_-]+/gi, '-');
+  download(`duct-evidence-${tag}-${ev.exportedAt.slice(0, 10)}.json`, ev);
+};
+$('btnPrint').onclick = () => window.print();
 
-// tabs
+// ========== URL HASH PREFILL (#site=...&fan=...&asset=...) ==========
+function applyHash(){
+  const h = DuctCore.parseHash(location.hash);
+  const map = { site: 'siteId', fan: 'fanId', asset: 'assetId' }, got = [];
+  Object.keys(map).forEach(k => { if (h[k]) { $(map[k]).value = h[k]; got.push(k + ' ' + h[k]); } });
+  $('prefillNote').textContent = got.length ? 'Prefilled from link: ' + got.join(' · ') : '';
+}
+window.addEventListener('hashchange', applyHash);
+
+// ========== TABS ==========
 document.querySelectorAll('.tab').forEach(tab => {
   tab.onclick = () => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
     tab.classList.add('on');
-    document.getElementById('page-' + tab.dataset.page).classList.add('on');
-    if (tab.dataset.page === 'map') {
-      // Wait for layout, then size + redraw so nodes actually appear
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          sizeCanvas();
-          draw();
-        });
-      });
-    }
+    $('page-' + tab.dataset.page).classList.add('on');
+    if (tab.dataset.page === 'map') requestAnimationFrame(() => requestAnimationFrame(() => { sizeCanvas(); draw(); }));
   };
 });
 
-// tutorial
+// ========== TUTORIAL ==========
 const STEPS = [
-  "Welcome to NEXUS Duct v2. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing.",
-  "Start on SETUP. Enter the site name, address, AHJ, and fan type. This becomes the owner packet header.",
+  "Welcome to NEXUS Duct v2.1.1. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
+  "Start on SETUP. Enter the site name, address, AHJ, fan type, and the site / asset / fan IDs (a link like #site=…&fan=…&asset=… fills those in).",
   "Go to DESCRIBE. Type the run in plain language. The parser auto-corrects common terms and light misspellings so field notes still work.",
-  "Hit DRAW FROM WORDS. It places hoods, duct segments, and the fan on the map. Then refine with tools.",
-  "On SYSTEM MAP use the tools to drop nodes, connect them, or turn on FREEHAND to sketch annotations or rough paths. Freehand draws live under your finger.",
-  "COMPLIANCE runs expanded checks: access panel spacing (~12 ft), fan presence, solid fuel notes, connections. Score updates live.",
-  "LIBRARY saves locally, exports JSON, or prints a packet. Everything stays on-device.",
-  "That's the loop. Describe → Map → Audit → Packet. Field as-built, not a permit set. DoubleA · AntManThePro."
+  "On SYSTEM MAP drop COLLARs (set L/R — facing the hood), a TEE / Y where they merge, ELBOWs, a PCU, ROOF PEN and a FAN (pick upblast, utility set, inline or industrial first). Link nodes with LINK A→B, or select A then B and CONNECT SELECTED. Flow always points to the fan.",
+  "Tap a segment to set HORIZONTAL / VERTICAL / SLOPED and its tape length. TIDY LAYOUT puts the hood at the bottom, PCU and inline fans along the run, the roof line, and the discharge fan on top.",
+  "FREEHAND lets you sketch like on paper. CONVERT SKETCH turns the strokes into ghost nodes and segments — tap ghosts to reject, then ACCEPT.",
+  "COMPLIANCE runs checks. With no saved sites (or in DEMO) it reads NOT SCORED — it never invents a number.",
+  "LIBRARY saves locally, exports JSON, exports duct.evidence/1, or prints a packet. Demo data never gets saved or exported. DoubleA · AntManThePro."
 ];
 let step = 0;
-function showTut(){
-  document.getElementById('tutStep').textContent = STEPS[step];
-  document.getElementById('tutProgress').textContent = `Step ${step + 1} / ${STEPS.length}`;
-}
-document.getElementById('btnTutorial').onclick = () => { document.getElementById('tutorialModal').classList.add('on'); step = 0; showTut(); };
-document.getElementById('closeTut').onclick = () => document.getElementById('tutorialModal').classList.remove('on');
-document.getElementById('tutNext').onclick = () => { step = Math.min(step + 1, STEPS.length - 1); showTut(); };
-document.getElementById('tutPrev').onclick = () => { step = Math.max(step - 1, 0); showTut(); };
+function showTut(){ $('tutStep').textContent = STEPS[step]; $('tutProgress').textContent = `Step ${step + 1} / ${STEPS.length}`; }
+$('btnTutorial').onclick = () => { $('tutorialModal').classList.add('on'); step = 0; showTut(); };
+$('closeTut').onclick = () => $('tutorialModal').classList.remove('on');
+$('tutNext').onclick = () => { step = Math.min(step + 1, STEPS.length - 1); showTut(); };
+$('tutPrev').onclick = () => { step = Math.max(step - 1, 0); showTut(); };
 
-// init
-buildTools();
-sizeCanvas();
-audit();
-renderLib();
-window.addEventListener('resize', sizeCanvas);
+// ========== INIT ==========
+(function init(){
+  let migratedSites = 0;
+  try { migratedSites = migrateLibrary(); } catch (e) { console.warn('library migration skipped', e); }
+  try { const w = localStorage.getItem(WORK_KEY); if (w) loadInto(JSON.parse(w)); state.demo = false; } catch (e) { console.warn('work restore skipped', e); }
+  $('fanType').onchange = () => { syncFanHelp(); buildFanPicker(); audit(); };
+  syncFanHelp();
+  buildTools(); hint(); applyHash(); renderPieces();
+  $('btnSample').style.display = 'none';
+  sizeCanvas(); renderLib(); audit();
+  window.addEventListener('resize', sizeCanvas);
+  if (migratedSites) console.info('NEXUS Duct: migrated ' + migratedSites + ' saved site(s) to graph format; original kept under ' + LIB_BACKUP_KEY);
+})();
+
+// ========== SELF-TEST (?selftest=1) — pure checks, never touches saved data ==========
+function runDuctSelfTest(){
+  const C = DuctCore, R = [];
+  const T = (name, fn) => { try { const v = fn(); R.push({ name, ok: v === true, detail: v === true ? '' : String(v) }); } catch (e) { R.push({ name, ok: false, detail: e.message }); } };
+  const sketchSystem = () => {
+    const g = C.migrate({ mapVersion: 2, nodes: [
+      { id: 'h', type: 'hood', x: 0, y: 0 }, { id: 'cl', type: 'collar', side: 'L', x: 0, y: 0 }, { id: 'cr', type: 'collar', side: 'R', x: 0, y: 0 },
+      { id: 't', type: 'tee', x: 0, y: 0 }, { id: 'el', type: 'elbow', x: 0, y: 0 }, { id: 'r', type: 'roof', x: 0, y: 0 }, { id: 'f', type: 'fan', x: 0, y: 0 }], edges: [] });
+    [['h','cl','vertical',1],['h','cr','vertical',1],['cl','t','vertical',3],['cr','t','vertical',3],['t','el','horizontal',10],['el','r','vertical',20],['r','f','vertical',4]]
+      .forEach(([a, b, o, l]) => C.addEdge(g, a, b, { orientation: o, lengthFt: l }));
+    return g;
+  };
+  T('graph: two collars merge at one tee, everything flows to the fan', () => {
+    const g = sketchSystem(), a = C.analyze(g);
+    if (g.edges.length !== 7) return 'edges ' + g.edges.length;
+    if (a.merges.map(n => n.id).join() !== 't') return 'merges ' + a.merges.map(n => n.id);
+    if (C.ins(g, 't').length !== 2) return 'tee in-degree';
+    if (a.cyclic) return 'cyclic';
+    if (!C.reachesFan(g, 'cl') || !C.reachesFan(g, 'cr') || !C.reachesFan(g, 'h')) return 'not all reach fan';
+    if (C.addEdge(g, 'cl', 't')) return 'duplicate edge allowed';
+    return true;
+  });
+  T('graph: reverse flow creates/clears a loop correctly', () => {
+    const g = sketchSystem(); const e = g.edges.find(x => x.from === 'el'); C.reverseEdge(e);
+    if (!C.analyze(g).notToFan.length) return 'reversed edge should cut collars off the fan';
+    C.reverseEdge(e); return C.analyze(g).notToFan.length === 0 ? true : 'restore failed';
+  });
+  T('tidy: hood bottom, roof between, fan on top, verticals vertical', () => {
+    const g = sketchSystem(); if (!C.tidy(g).ok) return 'tidy failed';
+    const N = id => C.node(g, id), ys = g.nodes.map(n => n.y);
+    if (N('h').y !== Math.max(...ys)) return 'hood not bottom';
+    if (N('f').y !== Math.min(...ys)) return 'fan not top';
+    if (!(N('r').y < N('el').y && N('r').y > N('f').y)) return 'roof not between riser and fan';
+    if (N('el').x !== N('r').x || N('r').x !== N('f').x) return 'riser not vertical';
+    if (N('t').y !== N('el').y) return 'horizontal not horizontal';
+    if (!(N('cl').x < N('cr').x)) return 'left collar not on the left';
+    return true;
+  });
+  T('RDP: noisy L-stroke simplifies to 3 points with the corner kept', () => {
+    const pts = []; for (let i = 0; i <= 40; i++) pts.push({ x: 100 + (i % 2), y: 400 - i * 5 }); for (let i = 1; i <= 40; i++) pts.push({ x: 100 + i * 5, y: 200 + (i % 2) });
+    const s = C.rdp(pts, 6); if (s.length !== 3) return 'got ' + s.length + ' points';
+    return Math.hypot(s[1].x - 100, s[1].y - 200) < 6 ? true : 'corner moved';
+  });
+  T('convert sketch: two risers + run + stack → tee merge, L/R collars, fan on top', () => {
+    const dens = p => { const o = []; for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < 12; k++) o.push({ x: p[i].x + (p[i+1].x - p[i].x) * k / 12 + (k % 3), y: p[i].y + (p[i+1].y - p[i].y) * k / 12 + (k % 2) }); o.push(p[p.length - 1]); return o; };
+    const r = C.convertSketch([dens([{x:100,y:400},{x:100,y:250},{x:320,y:250}]), dens([{x:200,y:400},{x:200,y:258}]), dens([{x:320,y:250},{x:320,y:60}])], []);
+    const by = t => r.nodes.filter(n => n.type === t);
+    if (by('tee').length !== 1) return 'tees ' + by('tee').length;
+    if (by('fan').length !== 1 || by('fan')[0].y > 100) return 'fan';
+    const cs = by('collar'); if (cs.length !== 2) return 'collars ' + cs.length;
+    const L = cs.find(c => c.side === 'L'), Rr = cs.find(c => c.side === 'R'); if (!L || !Rr || !(L.x < Rr.x)) return 'sides';
+    const fan = by('fan')[0].gid; if (!r.edges.some(e => e.to === fan && e.orientation === 'vertical')) return 'no vertical into fan';
+    if (r.edges.some(e => e.lengthFt != null)) return 'invented a length';
+    const tee = by('tee')[0].gid; return r.edges.filter(e => e.to === tee).length === 2 ? true : 'tee inputs ' + r.edges.filter(e => e.to === tee).length;
+  });
+  T('migration: v1 linear map → v2 graph, nothing lost', () => {
+    const v1 = { nodes: [{ id: 'h1', type: 'hood', x: 180, y: 180, label: 'Main 10ft' }, { id: 'd1', type: 'duct', x: 380, y: 180, label: '10ft horizontal' }, { id: 'd2', type: 'duct', x: 380, y: 300, label: '24ft vertical', custom: 'keep me' }, { id: 'f', type: 'fan', x: 560, y: 260, label: 'upblast' }],
+      edges: [{ from: 'h1', to: 'd1' }, { from: 'd1', to: 'd2' }, { from: 'd2', to: 'f' }], pieces: [{ type: 'Horizontal', len: 10, panels: 1 }], freehandPaths: [[{ x: 1, y: 2 }, { x: 3, y: 4 }]], tool: 'hood', freehand: false };
+    const m = C.migrate(JSON.parse(JSON.stringify(v1)));
+    if (m.mapVersion !== 2 || m.migratedFrom !== 1) return 'version';
+    if (m.nodes.length !== 4 || m.edges.length !== 3 || m.pieces.length !== 1 || m.freehandPaths.length !== 1) return 'counts';
+    if (m.nodes[2].label !== '24ft vertical' || m.nodes[2].custom !== 'keep me') return 'node data';
+    const e2 = m.edges.find(e => e.to === 'd2'); if (e2.orientation !== 'vertical' || e2.lengthFt !== 24 || !e2.lengthInferred) return 'edge inference';
+    if (m.edges.some(e => !e.id)) return 'edge ids';
+    const again = C.migrate(m); return (again.edges.length === 3 && again.edges[1].id === m.edges[1].id && !('migratedFrom' in again && again.migratedFrom !== 1)) ? true : 'not idempotent';
+  });
+  T('export: duct.evidence/1 validates, real data only, demo refused', () => {
+    const g = sketchSystem(); g.nodes.push({ id: 'dx', type: 'hood', x: 0, y: 0, label: 'demo', demo: true }); g.edges.push({ id: 'ed', from: 'dx', to: 't', demo: true, orientation: 'vertical', lengthFt: 5 });
+    C.node(g, 'cl').photoRefs = ['IMG_1.HEIC'];
+    const ev = C.buildEvidence(g, { siteId: 'S-1', assetId: 'A-1', fanId: 'F-1', now: '2026-12-09T20:30:00.000Z' });
+    const errs = C.validateEvidence(ev); if (errs.length) return errs.join('; ');
+    if (ev.schema !== 'duct.evidence/1' || ev.schemaVersion !== 1 || ev.site.id !== 'S-1' || ev.asset.fanId !== 'F-1') return 'fields';
+    if (ev.system.nodes.some(n => n.id === 'dx') || ev.system.edges.some(e => e.id === 'ed')) return 'demo leaked';
+    if (ev.system.totalsFt.vertical !== 32 || ev.system.totalsFt.horizontal !== 10) return 'totals ' + JSON.stringify(ev.system.totalsFt);
+    if (!ev.photos.some(p => p.ref === 'IMG_1.HEIC')) return 'photo ref';
+    let refused = false; try { C.buildEvidence({ demo: true, nodes: [], edges: [] }, {}); } catch (e) { refused = true; }
+    if (!refused) return 'demo export allowed';
+    return C.validateEvidence({ schema: 'x' }).length ? true : 'validator too loose';
+  });
+  T('hash prefill: #site=…&fan=…&asset=…', () => {
+    const h = C.parseHash('#site=KEC-0412&fan=F2&asset=A%201&evil=<x>');
+    return (h.site === 'KEC-0412' && h.fan === 'F2' && h.asset === 'A 1' && !('evil' in h)) ? true : JSON.stringify(h);
+  });
+  T('header: 0 sites reads NOT SCORED (never a %)', () => {
+    const a = C.scoreView(0, false, 75), b = C.scoreView(3, true, 75), c = C.scoreView(2, false, 75), d = C.scoreView(2, false, null);
+    if (a.big !== 'NOT SCORED' || /%/.test(a.chip)) return 'zero sites: ' + a.chip;
+    if (b.scored || /%/.test(b.chip)) return 'demo scored';
+    if (d.scored) return 'empty map scored';
+    const live = document.getElementById('scoreChip').textContent;
+    if (loadLib().length === 0 && !/NOT SCORED/.test(live)) return 'live chip says ' + live;
+    return c.chip === 'COMPLIANCE 75%' ? true : 'scored chip ' + c.chip;
+  });
+  T('labels: offset off nodes, no label-on-label overlap', () => {
+    const obs = [{ x: 0, y: 0, w: 40, h: 40 }, { x: 45, y: 0, w: 40, h: 40 }, { x: 0, y: 45, w: 40, h: 40 }];
+    const items = obs.map(o => ({ ax: o.x + 20, ay: o.y + 20, w: 60, h: 14, pad: 20, padY: 20 }));
+    const p = C.placeLabels(items, obs, 1);
+    for (const r of p) { if (r.forced) return 'forced'; if (obs.some(o => C.overlap(o, r.box))) return 'label on node'; }
+    for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (C.overlap(p[i].box, p[j].box)) return 'labels overlap';
+    return true;
+  });
+  const chainSystem = () => {
+    const g = C.migrate({ mapVersion: 2, nodes: [{ id: 'h', type: 'hood' }, { id: 'cl', type: 'collar', side: 'L' }, { id: 'cr', type: 'collar', side: 'R' }, { id: 't', type: 'tee' },
+      { id: 'p', type: 'pcu', filterStages: ['Pre-filter', 'Bag/HEPA', 'Carbon/odor'], serviceSide: 'L' }, { id: 'i', type: 'fan', fanType: 'Inline' }, { id: 'r', type: 'roof' }, { id: 'f', type: 'fan', fanType: 'Upblast', curb: true }], edges: [] });
+    [['h','cl',1],['h','cr',1],['cl','t',3],['cr','t',3],['t','p',6],['p','i',4],['i','r',10],['r','f',4]].forEach(([a, b, l]) => C.addEdge(g, a, b, { orientation: 'vertical', lengthFt: l }));
+    return g;
+  };
+  T('fan subtypes: old saved values migrate, nothing invented', () => {
+    const m = C.migrate({ nodes: [{ id: 'a', type: 'fan', fanType: 'Upblast', curb: true }, { id: 'b', type: 'fan', fanType: 'Inline', curb: true }, { id: 'c', type: 'fan', fanType: 'Utility', curb: true }, { id: 'd', type: 'fan', label: 'upblast' }, { id: 'e', type: 'fan', fanType: 'Weird' }, { id: 'f', type: 'fan', fanType: 'industrial' }, { id: 'g', type: 'fan', fanType: 'Unknown' }], edges: [] });
+    const N = id => C.node(m, id);
+    if (N('a').fanType !== 'upblast' || N('a').curb !== true) return 'upblast';
+    if (N('b').fanType !== 'inline' || 'curb' in N('b')) return 'inline kept a curb';
+    if (N('c').fanType !== 'utility') return 'utility';
+    if (N('d').fanType !== null || !C.isTerminalFan(N('d'))) return 'untyped fan was invented as ' + N('d').fanType;
+    if (N('e').fanType !== 'unknown' || N('e').fanTypeRaw !== 'Weird') return 'unrecognised value lost';
+    if (N('f').fanType !== 'industrial' || N('g').fanType !== 'unknown') return 'industrial/unknown';
+    const again = C.migrate(m); if (JSON.stringify(again.nodes) !== JSON.stringify(m.nodes)) return 'not idempotent';
+    return ['Upblast', 'Utility', 'Inline', 'Industrial', 'Unknown'].every(v => C.normFanType(v) === v.toLowerCase()) ? true : 'setup select values';
+  });
+  T('inline fan + PCU are pass-throughs; flow ends at a discharge fan', () => {
+    const g = chainSystem(), a = C.analyze(g);
+    if (a.passIssues.length || a.discharge !== 'ok' || a.notToFan.length || a.fanOut.length || a.cyclic) return 'chain not valid ' + JSON.stringify([a.passIssues.length, a.discharge, a.notToFan.length]);
+    if (a.terminals.map(n => n.id).join() !== 'f' || a.inlineFans.map(n => n.id).join() !== 'i' || a.pcus.length !== 1) return 'classification';
+    if (!C.reachesFan(g, 'p') || !C.reachesFan(g, 'cl')) return 'does not reach discharge fan through PCU/inline';
+    g.edges = g.edges.filter(e => !(e.from === 'i' && e.to === 'r'));
+    const b = C.analyze(g); if (b.passIssues.map(n => n.id).join() !== 'i') return 'dangling inline fan not flagged'; if (!b.notToFan.length) return 'sources should not reach a fan';
+    const only = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'i', type: 'fan', fanType: 'inline' }], edges: [{ from: 'h', to: 'i' }] });
+    if (C.analyze(only).discharge !== 'no-discharge' || C.reachesFan(only, 'h')) return 'inline-only should not count as discharge';
+    if (C.analyze({ nodes: [{ id: 'h', type: 'hood' }], edges: [] }).discharge !== 'no-fan') return 'no-fan';
+    const bad = C.migrate({ nodes: [{ id: 'f', type: 'fan', fanType: 'upblast' }, { id: 'x', type: 'duct' }], edges: [{ from: 'f', to: 'x' }] });
+    return C.analyze(bad).fanOut.length === 1 ? true : 'discharge fan with outflow not flagged';
+  });
+  T('terminal-fan rule + tidy: discharge fans on top, inline/PCU along the run', () => {
+    const g = chainSystem(); if (!C.tidy(g).ok) return 'tidy';
+    const N = id => C.node(g, id);
+    if (!(N('h').y > N('t').y && N('t').y > N('p').y && N('p').y > N('i').y && N('i').y > N('r').y && N('r').y > N('f').y)) return 'order hood>tee>PCU>inline>roof>upblast ' + g.nodes.map(n => n.id + ':' + n.y).join(' ');
+    if (!(N('p').x === N('i').x && N('i').x === N('f').x)) return 'equipment not on the run';
+    if (N('p').y - N('i').y < 100) return 'PCU and inline fan too close';
+    const u = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'c', type: 'collar' }, { id: 'u', type: 'fan', fanType: 'utility' }], edges: [] });
+    C.addEdge(u, 'h', 'c', { orientation: 'vertical', lengthFt: 2 }); C.addEdge(u, 'c', 'u', { orientation: 'horizontal', lengthFt: 10 });
+    C.tidy(u); return (C.node(u, 'u').y < C.node(u, 'c').y && C.node(u, 'u').y < C.node(u, 'h').y) ? true : 'utility set not lifted to the top';
+  });
+  T('export: PCU stages + service side, fan subtypes, inline never on a curb', () => {
+    const g = chainSystem(); C.node(g, 'i').panelsBothSides = true; C.node(g, 'f').note = 'x';
+    const ev = C.buildEvidence(g, { siteId: 'S', assetId: 'A', fanId: 'F', fanType: 'Upblast', now: '2026-12-09T20:30:00.000Z' });
+    const errs = C.validateEvidence(ev); if (errs.length) return errs.join('; ');
+    const p = ev.system.nodes.find(n => n.id === 'p'), i = ev.system.nodes.find(n => n.id === 'i'), f = ev.system.nodes.find(n => n.id === 'f');
+    if (JSON.stringify(p.filterStages) !== '["Pre-filter","Bag/HEPA","Carbon/odor"]' || p.serviceSide !== 'L') return 'pcu fields';
+    if (i.fanType !== 'inline' || i.curb !== false || i.discharge !== false || i.panelsBothSides !== true) return 'inline fields ' + JSON.stringify(i);
+    if (f.fanType !== 'upblast' || f.curb !== true || f.discharge !== true || ev.asset.fanType !== 'upblast') return 'upblast fields';
+    if (ev.system.dischargeFans.join() !== 'f' || ev.system.passThroughs.join() !== 'p,i') return 'summary ' + JSON.stringify([ev.system.dischargeFans, ev.system.passThroughs]);
+    const e2 = JSON.parse(JSON.stringify(ev)); e2.system.nodes.find(n => n.id === 'p').filterStages = [1]; if (!C.validateEvidence(e2).length) return 'validator accepts bad stages';
+    const e3 = JSON.parse(JSON.stringify(ev)); e3.system.nodes.find(n => n.id === 'i').curb = true; if (!C.validateEvidence(e3).length) return 'validator accepts curbed inline fan';
+    const g2 = C.migrate({ nodes: [{ id: 'p', type: 'pcu' }], edges: [] }); const ev2 = C.buildEvidence(g2, {});
+    return (JSON.stringify(ev2.system.nodes[0].filterStages) === '[]' && ev2.system.nodes[0].serviceSide === null) ? true : 'empty PCU must export [] (nothing auto-filled)';
+  });
+  const pass = R.filter(r => r.ok).length;
+  window.__ductSelfTest = { pass, total: R.length, results: R };
+  console.log('DUCT SELFTEST ' + (pass === R.length ? 'PASS' : 'FAIL') + ' ' + pass + '/' + R.length);
+  R.filter(r => !r.ok).forEach(r => console.warn('SELFTEST FAIL: ' + r.name + ' — ' + r.detail));
+  const box = document.createElement('div'); box.id = 'selftestBox';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b class="${pass === R.length ? 'ok' : 'no'}">SELF-TEST ${pass}/${R.length} ${pass === R.length ? 'PASS' : 'FAIL'}</b><button class="ghost" onclick="this.closest('#selftestBox').remove()">CLOSE</button></div>` +
+    R.map(r => `<div class="${r.ok ? 'ok' : 'no'}">${r.ok ? '✔' : '✘'} ${esc(r.name)}${r.ok ? '' : ' — ' + esc(r.detail)}</div>`).join('');
+  document.body.appendChild(box);
+  return window.__ductSelfTest;
+}
+if (/[?&]selftest=1\b/.test(location.search)) window.addEventListener('load', () => setTimeout(runDuctSelfTest, 50));
 
 </script>
 
@@ -784,6 +1859,7 @@ window.addEventListener('resize', sizeCanvas);
     const f = ev.target.files && ev.target.files[0];
     if(!f) return;
     fileInfo = { name:f.name, size:f.size, type:f.type, lastModified:new Date(f.lastModified).toLocaleString() };
+    window.__ductPhotoRef = { name:f.name, size:f.size, type:f.type }; // evidence export: file reference only, never GPS
     calPts=[]; measPts=[]; segments=[]; ftPerPx=null; refFtUsed=null;
     scaleEl.textContent='Not calibrated yet. In CALIBRATE mode, tap the two ends of your reference object first.';
     renderMeasures();
