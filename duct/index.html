@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png"/>
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/favicon-512.png"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
-<title>NEXUS Duct As-Built v2.1.2 — Field Kernel</title>
+<title>NEXUS Duct As-Built v2.2.0 — Field Kernel</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" integrity="sha384-KrOocIA+lZcNUz2MDavnT/FuX+CbTREJihUi0bp8QUSwhE2AkGTNpv2b7yMbBkx5" crossorigin="anonymous"></script>
 <style>
@@ -108,7 +108,7 @@
     <span class="chip" id="libChip">0 SITES</span>
     <span class="chip" id="scoreChip">COMPLIANCE —</span>
     <span class="chip warn">FIELD AS-BUILT ≠ PERMIT SET</span>
-    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.1.2</span>
+    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.2.0</span>
     <button class="chip" id="btnTutorial" style="cursor:pointer">▶ TUTORIAL</button>
   </div>
 
@@ -314,7 +314,7 @@
 
 <script>
 // ========== DUCT CORE v2.1 (pure functions: graph, layout, sketch, migration, evidence) ==========
-const APP_VERSION = '2.1.2';
+const APP_VERSION = '2.2.0';
 const DuctCore = (() => {
   const MAP_VERSION = 2;
   const ORIENTS = ['horizontal','vertical','sloped'];
@@ -832,7 +832,7 @@ const SYNONYMS = {
   ft: ['ft','feet','foot','\'']
 };
 function normalize(text){
-  let t = text.toLowerCase().replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ');
+  let t = String(text == null ? '' : text).toLowerCase().replace(/[^a-z0-9\s'.]/g,' ').replace(/\s+/g,' ').trim();
   t = t.replace(/kitchin|kitchn|exhausr|upblastt|horzontal|vertcal/g, m => ({
     kitchin:'kitchen', kitchn:'kitchen', exhausr:'exhaust', upblastt:'upblast',
     horzontal:'horizontal', vertcal:'vertical'
@@ -840,39 +840,307 @@ function normalize(text){
   return t;
 }
 function descNum(raw){
-  const map = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
-    eleven:11,twelve:12,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
-  let n = parseFloat(raw);
-  if (!isNaN(n)) return n;
-  for (const [k,v] of Object.entries(map)) if (raw.includes(k)) return v;
-  return 0;
+  const ones = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+    eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+  const tens = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+  const s = String(raw).trim();
+  if (/^\d/.test(s)){ const n = parseFloat(s); return isNaN(n) ? 0 : n; }
+  let total = 0;
+  for (const p of s.split(/[\s-]+/)){
+    if (ones[p] != null) total += ones[p];
+    else if (tens[p] != null) total += tens[p];
+    else return 0;
+  }
+  return total;
 }
+// DRAW FROM WORDS parser. DoubleA narrates a path — hood, collars, runs, 90s,
+// merge, fan — from the kitchen or from the roof. We scan his words in order,
+// build branches (one per collar, or per hood) plus a trunk after the merge,
+// and hand the handler a node/edge graph spec in flow order (hood -> fan).
+// Nothing is invented: a run with no stated direction is drawn horizontal and
+// warned about; a length we cannot place is warned about, never dropped quietly.
 function parseDescribe(text){
   const t = normalize(text);
-  const out = {hoods:[], ducts:[], fan:null, inlineFan:false, pcu:false, panels:0, warnings:[]};
-  const hoodMatches = t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\s*(ft|feet|')?\s*(main|back|line|hood)/g) || [];
-  hoodMatches.forEach(m => {
-    const num = descNum(m);
-    if (num) out.hoods.push({len:num, label: m.includes('main')?'Main':'Line'});
+  const out = { hoods:[], collars:[], graph:{ nodes:[], edges:[] }, headKey:null, headRun:null,
+    fan:null, fanSize:null, fanOnRoof:false, inlineFan:false, pcu:false,
+    panels:0, panelSpacing:null, sizes:[], reversed:false, warnings:[] };
+  const NUM = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\\s-](?:one|two|three|four|five|six|seven|eight|nine))?";
+  const UNIT = "(?:ft|feet|foot|')";
+  const PATTERNS = [
+    ['panelsEvery',  new RegExp('\\b(?:access\\s+)?panels?\\s+every\\s+(' + NUM + ')\\s*' + UNIT + '\\b','g')],
+    ['hoodCount',    new RegExp('\\b(' + NUM + ')\\s+(' + NUM + ')\\s*' + UNIT + '\\s+(?:canopy\\s+)?hoods?\\b','g')],
+    ['hoodLabelLen', new RegExp('\\b(main|back|line)(?:\\s+line)?\\s+(?:canopy\\s+)?hood\\s+(' + NUM + ')\\s*' + UNIT + '\\b(?!\\s+(?:horizontal|vertical|rise|rises|slant|slanted|sloped|over|across|up|down)\\b)','g')],
+    ['hoodLenAfter', new RegExp('\\b(?:canopy\\s+)?hood\\s+(' + NUM + ')\\s*' + UNIT + '\\b(?!\\s+(?:horizontal|vertical|rise|rises|slant|slanted|sloped|over|across|up|down)\\b)','g')],
+    ['hoodLenBefore',new RegExp('\\b(' + NUM + ')\\s*' + UNIT + '\\s+(main|back|line|canopy)?\\s*hood\\b','g')],
+    ['hoodPlain',    /\b(single\s+)?(?:canopy\s+)?hoods?\b/g],
+    ['collarAfter',  /\bcollar\s+in\s+the\s+(middle|center)\b/g],
+    ['collar',       /\b(left|right|middle|center|single)?\s*(?:side\s+)?(?:duct\s+)?collars?\b/g],
+    ['stories',      new RegExp('\\b(' + NUM + ')\\s+(?:story|stories)(?:\\s+vertical)?(?:\\s+rise)?\\b|\\b(' + NUM + ')\\s+vertical\\s+(?:story|stories)(?:\\s+rise)?\\b','g')],
+    ['runDirAfter',  new RegExp('\\b(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\s+(?:of\\s+duct\\s+)?(horizontal|vertical|rise|rises|slant|slanted|sloped|over|across|up|down)\\b','g')],
+    ['runSlant',     new RegExp('\\b(?:slants?|slanted|sloped|slope)\\s*(?:45\\s*)?(?:for\\s+)?(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\b','g')],
+    ['runDirBefore', new RegExp('\\b(going\\s+up|going\\s+down|up|down|over|across|towards?|rises?|rising)\\s+(?:to\\s+)?(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\b','g')],
+    ['runBare',      new RegExp('\\b(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\b','g')],
+    ['elbow',        /\b(90|45)s\b|\b(90|45)\s+(?:degree\s+)?elbow\b|\belbow\b|\b90\b(?!\s*(?:ft|feet|foot|'))/g],
+    ['merge',        /\bmeet(?:s|ing)?\s+in\s+(?:the\s+)?middle\b|\bmerge[sd]?\b|\bjoining\b|\bjoins\b|\btie[sd]?\s+into\b|\bboth\s+collars\b|\bcome\s+together\b|\bwye\b|\btee\b/g],
+    ['fan',          /\b(large|big|small)?\s*(up\s?blast|utility\s+(?:set|fan)|industrial(?:\s+fan)?|inline\s+(?:exhaust\s+)?fan|inline\s+blower)\b/g],
+    ['pcu',          /\bpcu\b|\bpollution\s+control\b/g],
+    ['panels',       /\baccess\s+panels?\b|\bpanels?\b/g],
+    ['sizeSq',       /\b(\d+)\s*x\s*(\d+)\s*(square|round)?\b/g],
+    ['sizeIn',       /\b(\d+(?:\.\d+)?)\s*(?:inch|in)\s*(round|square)?\b/g],
+    ['roofThrough',  /\bthrough\s+(?:the\s+)?roof\b|\broof\s+penetration\b/g],
+    ['roofHint',     /\bon\s+(?:a\s+|the\s+)?(?:roof|curb)\b/g]
+  ];
+  // ---- scan: earliest match wins, pattern order breaks ties, spans are consumed
+  const events = [];
+  let pos = 0;
+  while (pos < t.length){
+    let best = null;
+    for (const [type, re] of PATTERNS){
+      re.lastIndex = pos;
+      const m = re.exec(t);
+      if (m && (!best || m.index < best.m.index)) best = { type, m };
+    }
+    if (!best) break;
+    events.push({ type: best.type, index: best.m.index, end: best.m.index + best.m[0].length,
+      text: best.m[0], groups: best.m.slice(1) });
+    pos = best.m.index + Math.max(1, best.m[0].length);
+  }
+  // ---- interpret events into a narration-order item stream
+  const items = [];            // hood | collar | run | elbow | merge | roof | size
+  let firstFanAt = null, firstStartAt = null;
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const addHood = h => {
+    const plainAt = items.findIndex(i => i.kind === 'hood' && i.plain);
+    if (plainAt >= 0 && !h.plain) items.splice(plainAt, 1);   // "facing the hood ... main hood 12 ft" is one hood
+    items.push(h);
+  };
+  const dirKind = w => /horizontal|over|across|toward/.test(w) ? 'horizontal'
+    : /slant|sloped|slope/.test(w) ? 'sloped' : 'vertical';
+  for (const ev of events){
+    const g = ev.groups;
+    switch (ev.type){
+      case 'panelsEvery':
+        out.panels = 1; out.panelSpacing = descNum(g[0]) || null; break;
+      case 'panels':
+        out.panels = 1; break;
+      case 'hoodCount': {
+        const count = Math.max(1, Math.round(descNum(g[0]))), len = descNum(g[1]) || null;
+        for (let i = 0; i < count; i++) addHood({ kind:'hood', len, label:'' });
+        break;
+      }
+      case 'hoodLabelLen':
+        addHood({ kind:'hood', len: descNum(g[1]) || null, label: cap(g[0]) }); break;
+      case 'hoodLenAfter':
+        addHood({ kind:'hood', len: descNum(g[0]) || null, label:'Main' }); break;
+      case 'hoodLenBefore':
+        addHood({ kind:'hood', len: descNum(g[0]) || null, label: g[1] && g[1] !== 'canopy' ? cap(g[1]) : 'Main' }); break;
+      case 'hoodPlain':
+        if (!items.some(i => i.kind === 'hood')) items.push({ kind:'hood', len:null, label:'Main', plain:true });
+        break;
+      case 'collarAfter':
+      case 'collar': {
+        let side = ev.type === 'collarAfter' ? 'middle' : (g[0] || null);
+        if (side === 'center') side = 'middle';
+        if (side === 'single') side = null;
+        const before = t.slice(Math.max(0, ev.index - 42), ev.index);
+        const reference = /collars$/.test(ev.text)
+          || /(joining|joins|merge[sd]?|towards?)\s+(the\s+)?$/.test(before)
+          || items.some(i => i.kind === 'collar' && !i.reference && i.side === side);
+        items.push({ kind:'collar', side, reference });
+        break;
+      }
+      case 'stories': {
+        const num = descNum(g[0] || g[1]);
+        if (num) items.push({ kind:'run', runKind:'vertical', len: num * 12, stories:true });
+        break;
+      }
+      case 'runDirAfter':
+        items.push({ kind:'run', runKind: dirKind(g[1]), len: descNum(g[0]) }); break;
+      case 'runSlant':
+        items.push({ kind:'run', runKind:'sloped', len: descNum(g[0]) }); break;
+      case 'runDirBefore':
+        items.push({ kind:'run', runKind: dirKind(g[0]), len: descNum(g[1]) }); break;
+      case 'runBare':
+        items.push({ kind:'run', runKind:null, len: descNum(g[0]) }); break;
+      case 'elbow':
+        items.push({ kind:'elbow', angle: g[0] || g[1] || '90' }); break;
+      case 'merge':
+        items.push({ kind:'merge' }); break;
+      case 'fan': {
+        if (firstFanAt == null) firstFanAt = ev.index;
+        const ft = /up\s?blast/.test(g[1]) ? 'upblast'
+          : /utility/.test(g[1]) ? 'utility'
+          : /industrial/.test(g[1]) ? 'industrial' : 'inline';
+        if (ft === 'inline') out.inlineFan = true;
+        else if (!out.fan){ out.fan = ft; out.fanSize = g[0] || null; }
+        break;
+      }
+      case 'pcu':
+        out.pcu = true; break;
+      case 'sizeSq':
+        items.push({ kind:'size', text: g[0] + 'x' + g[1] + (g[2] ? ' ' + g[2] : '') });
+        out.sizes.push(g[0] + 'x' + g[1] + (g[2] ? ' ' + g[2] : ''));
+        break;
+      case 'sizeIn': {
+        const val = parseFloat(g[0]);
+        const prev = items[items.length - 1];
+        if (!g[1] && prev && prev.kind === 'run' && val > 0 && val < 24){
+          prev.len = Math.round((prev.len + val / 12) * 100) / 100;   // "12 ft 6 in"
+        } else {
+          items.push({ kind:'size', text: g[0] + 'in' + (g[1] ? ' ' + g[1] : '') });
+          out.sizes.push(g[0] + 'in' + (g[1] ? ' ' + g[1] : ''));
+        }
+        break;
+      }
+      case 'roofThrough':
+        items.push({ kind:'roof' }); break;
+      case 'roofHint':
+        if (out.fan || firstFanAt != null) out.fanOnRoof = true;
+        break;
+    }
+    if ((ev.type.indexOf('hood') === 0 || ev.type.indexOf('collar') === 0) && firstStartAt == null)
+      firstStartAt = ev.index;
+  }
+  // ---- fan-first narration (described from the roof): flip the path to flow order
+  out.reversed = firstFanAt != null && firstStartAt != null && firstFanAt < firstStartAt;
+  let seq = items;
+  if (out.reversed){
+    const starts = items.filter(i => i.kind === 'hood' || i.kind === 'collar');
+    const path = items.filter(i => i.kind !== 'hood' && i.kind !== 'collar').reverse();
+    seq = starts.concat(path);
+  }
+  // ---- branches: one per collar if collars are named, else one per hood
+  const collarStarts = seq.filter(i => i.kind === 'collar' && !i.reference);
+  const hoodItems = seq.filter(i => i.kind === 'hood');
+  const branchKind = collarStarts.length ? 'collar' : 'hood';
+  if (collarStarts.length === 1 && !collarStarts[0].side) collarStarts[0].side = 'middle';
+  out.hoods = hoodItems.map(h => ({ len: h.len, label: h.label }));
+  out.collars = collarStarts.map(c => ({ side: c.side }));
+  let lastStartIdx = -1;
+  seq.forEach((it, idx) => { if (it.kind === branchKind && !it.reference) lastStartIdx = idx; });
+  const branches = [];
+  const trunk = [];
+  let current = null, trunkMode = false;
+  seq.forEach((it, idx) => {
+    if (it.kind === branchKind && !it.reference){
+      current = { start: it, segments: [] };
+      branches.push(current);
+    } else if (it.kind === 'merge'){
+      if (idx > lastStartIdx) trunkMode = true;
+    } else if (it.kind === 'hood' || it.kind === 'collar'){
+      // parent/reference mention — no segment
+    } else if (trunkMode){
+      trunk.push(it);
+    } else if (current && !(branches.length >= 2 && idx > lastStartIdx && branches.every(b => !b.segments.length))){
+      current.segments.push(it);
+    } else {
+      trunk.push(it);
+    }
   });
-  if (!out.hoods.length && t.includes('hood')) out.hoods.push({len:null, label:'Main'});
-  const runs = t.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s*(ft|feet|')?\s*(horizontal|vertical|rise|stories|story|slant|45|90)/g) || [];
-  runs.forEach(r => {
-    const num = descNum(r);
-    let kind = 'horizontal';
-    if (r.includes('vertical')||r.includes('rise')||r.includes('stor')) kind = 'vertical';
-    if (r.includes('slant')||r.includes('45')) kind = 'slant';
-    if (r.includes('90')) kind = '90';
-    if (num) out.ducts.push({kind, len: kind==='vertical' && r.includes('stor') ? num*12 : num, stories: kind==='vertical' && r.includes('stor')});
-  });
-  if (t.includes('upblast')||t.includes('up blast')) out.fan = 'upblast';
-  else if (/utility (set|fan)/.test(t)) out.fan = 'utility';
-  else if (t.includes('industrial')) out.fan = 'industrial';
-  if (/in ?line (exhaust )?fan|inline blower/.test(t)) out.inlineFan = true;
-  if (/\bpcu\b|pollution control/.test(t)) out.pcu = true;
-  if (t.includes('panel')||t.includes('access')) out.panels = 1;
-  if (!out.ducts.length) out.warnings.push('No clear duct runs found — nothing invented; add segments on the map.');
-  if (out.ducts.some(d => d.stories)) out.warnings.push('Stories converted at 12 ft/story — tape-verify.');
+  if (branches.length === 1 && trunk.length){ branches[0].segments = trunk.concat(branches[0].segments); trunk.length = 0; }
+  // ---- build the graph spec
+  const nodes = out.graph.nodes, edges = out.graph.edges;
+  let keySeq = 0;
+  const mkNode = (type, label, extra) => {
+    const n = Object.assign({ key: 'n' + (++keySeq), type, label }, extra || {});
+    nodes.push(n); return n;
+  };
+  const link = (from, to, run) => {
+    if (!run){ edges.push({ from, to, orientation:'vertical', lengthFt:null }); return; }
+    if (!run.runKind) out.warnings.push('Direction not stated for the ' + run.len + ' ft run — drawn horizontal; fix on the map.');
+    edges.push({ from, to, orientation: run.runKind || 'horizontal', lengthFt: run.len });
+  };
+  // chain segments from a head node; returns { head, pending } — pending is a
+  // trailing run whose edge lands on whatever node comes next (tee/fan/PCU).
+  // On a sided branch (L/R collar) every node the chain creates carries that
+  // side: tidy ranks merge siblings by side, and an unstamped elbow ties with
+  // its counterpart and falls back to random UID order — flipping L/R layout.
+  const chain = (headKey, segments, side) => {
+    let head = headKey, pending = null, pendingSize = null;
+    const sizeSuffix = () => { const s = pendingSize ? ' · ' + pendingSize : ''; pendingSize = null; return s; };
+    // trunk-only narration (no hood/collar named): a run still gets drawn, off
+    // an honest duct stub — never silently dropped for lack of a head node.
+    const ensureHead = run => {
+      if (!head){
+        head = mkNode('duct', 'duct', side ? { side } : null).key;
+        out.warnings.push('No hood or collar named for the ' + run.len + ' ft run — drawn as a duct stub; confirm on the map.');
+      }
+    };
+    for (const seg of segments){
+      if (seg.kind === 'size'){ pendingSize = seg.text; continue; }
+      if (seg.kind === 'run'){
+        if (pending){
+          const joint = mkNode(pending.runKind && seg.runKind && pending.runKind !== seg.runKind ? 'elbow' : 'duct',
+            (pending.runKind && seg.runKind && pending.runKind !== seg.runKind ? '90' : 'duct') + sizeSuffix(),
+            side ? { side } : null);
+          ensureHead(pending);
+          link(head, joint.key, pending);
+          head = joint.key;
+        }
+        pending = seg;
+      } else if (seg.kind === 'elbow' || seg.kind === 'roof'){
+        const node = mkNode(seg.kind, (seg.kind === 'elbow' ? (seg.angle || '90') : 'roof') + sizeSuffix(),
+          side ? { side } : null);
+        if (pending) ensureHead(pending);
+        if (head) link(head, node.key, pending);
+        head = node.key; pending = null;
+      }
+    }
+    if (!head && pending) ensureHead(pending);
+    return { head, pending, pendingSize };
+  };
+  const hoodLabel = h => (h.label ? h.label + ' ' : '') + (h.len ? h.len + 'ft ' : '') + 'hood';
+  let tee = null;
+  if (branches.length >= 2) tee = mkNode('tee', 'merge');
+  const branchHeads = [];
+  if (branchKind === 'collar'){
+    let hoodNodes = hoodItems.map(h => mkNode('hood', hoodLabel(h)));
+    if (!hoodNodes.length){
+      hoodNodes = [mkNode('hood', 'hood')];
+      out.warnings.push('Hood implied by the collars — confirm on the map.');
+    }
+    if (hoodNodes.length > 1 && branches.length > 1)
+      out.warnings.push('Multiple hoods and collars named — collars attached to the first hood; fix on the map.');
+    for (const b of branches){
+      const collar = mkNode('collar', (b.start.side ? b.start.side + ' ' : '') + 'collar',
+        { side: b.start.side === 'left' ? 'L' : b.start.side === 'right' ? 'R' : null });
+      link(hoodNodes[0].key, collar.key, null);
+      branchHeads.push(chain(collar.key, b.segments,
+        b.start.side === 'left' ? 'L' : b.start.side === 'right' ? 'R' : null));
+    }
+  } else {
+    for (const b of branches){
+      const hood = mkNode('hood', hoodLabel(b.start));
+      branchHeads.push(chain(hood.key, b.segments));
+    }
+  }
+  let headKey = null, headRun = null;
+  if (tee){
+    for (const bh of branchHeads) link(bh.head, tee.key, bh.pending);
+    const end = chain(tee.key, trunk);
+    headKey = end.head; headRun = end.pending;
+    if (end.pendingSize) tee.label += ' · ' + end.pendingSize;
+  } else if (branchHeads.length === 1){
+    headKey = branchHeads[0].head; headRun = branchHeads[0].pending;
+  } else if (trunk.length){
+    const end = chain(null, trunk);
+    headKey = end.head; headRun = end.pending;
+  }
+  out.headKey = headKey;
+  out.headRun = headRun ? { orientation: headRun.runKind || 'horizontal', lengthFt: headRun.len } : null;
+  if (headRun && !headRun.runKind)
+    out.warnings.push('Direction not stated for the ' + headRun.len + ' ft run — drawn horizontal; fix on the map.');
+  // ---- honest warnings: nothing silently dropped
+  const allRuns = seq.filter(i => i.kind === 'run');
+  if (!allRuns.length) out.warnings.push('No clear duct runs found — nothing invented; add segments on the map.');
+  if (allRuns.some(r => r.stories)) out.warnings.push('Stories converted at 12 ft/story — tape-verify.');
+  const leftoverRe = new RegExp('\\b(' + NUM + ')\\s*' + UNIT + '\\b', 'g');
+  let lm;
+  while ((lm = leftoverRe.exec(t))){
+    if (!events.some(ev => lm.index >= ev.index && lm.index < ev.end))
+      out.warnings.push('Couldn\'t place "' + lm[0] + '" — check the map.');
+  }
+  out.warnings = [...new Set(out.warnings)];
   return out;
 }
 
@@ -1504,20 +1772,20 @@ $('btnDemo').onclick = () => {
 // ========== DESCRIBE ==========
 $('btnDescribe').onclick = () => {
   const parsed = parseDescribe($('describe').value);
-  $('parsePreview').textContent = JSON.stringify(parsed);
   pushHist();
   state.nodes = []; state.edges = [];
   const mk = (type, label, extra) => { const n = Object.assign({ id: uid(), type, x: 0, y: 0, label }, extra || {}); if (state.demo) n.demo = true; state.nodes.push(n); return n; };
-  const hoods = parsed.hoods.map(h => mk('hood', h.label + (h.len ? ' ' + h.len + 'ft' : '') + ' hood'));
-  let head = null;
-  if (hoods.length > 1) { head = mk('tee', 'merge'); hoods.forEach(h => DuctCore.addEdge(state, h.id, head.id, { orientation: 'vertical', lengthFt: null })); }
-  else head = hoods[0] || null;
-  parsed.ducts.forEach(d => {
-    const ori = d.kind === 'vertical' ? 'vertical' : d.kind === 'slant' ? 'sloped' : 'horizontal';
-    const n = mk(d.kind === '90' ? 'elbow' : 'elbow', d.len + 'ft ' + d.kind);
-    if (head) DuctCore.addEdge(state, head.id, n.id, { orientation: ori, lengthFt: d.len });
-    head = n;
+  // materialize the duct graph the parser built from the words (flow order)
+  const byKey = {};
+  parsed.graph.nodes.forEach(n => {
+    const extra = Object.assign({}, n); delete extra.key; delete extra.type; delete extra.label;
+    byKey[n.key] = mk(n.type, n.label, extra);
   });
+  parsed.graph.edges.forEach(e => {
+    if (byKey[e.from] && byKey[e.to])
+      DuctCore.addEdge(state, byKey[e.from].id, byKey[e.to].id, { orientation: e.orientation, lengthFt: e.lengthFt });
+  });
+  let head = parsed.headKey ? byKey[parsed.headKey] : null;
   // equipment chain, in flow order: PCU -> inline fan -> discharge fan. The Setup fan type fills in only when the words don't say.
   const setupFt = DuctCore.normFanType($('fanType') && $('fanType').value) || 'unknown';
   const termFt = parsed.fan || (setupFt !== 'inline' ? setupFt : null);
@@ -1525,8 +1793,91 @@ $('btnDescribe').onclick = () => {
   const chain = [];
   if (parsed.pcu) chain.push(mk('pcu', 'pcu', { filterStages: [], serviceSide: null }));
   if (wantInline) chain.push(mk('fan', 'fan', { fanType: 'inline', panelsBothSides: null }));
-  if (termFt) chain.push(mk('fan', 'fan', Object.assign({ fanType: termFt }, termFt === 'upblast' ? { curb: true } : {})));
-  chain.forEach((nd, i) => { if (head) DuctCore.addEdge(state, head.id, nd.id, { orientation: (i === chain.length - 1 && termFt) ? 'vertical' : 'horizontal', lengthFt: null }); head = nd; });
+  if (termFt) chain.push(mk('fan', (parsed.fanSize ? parsed.fanSize + ' ' : '') + termFt,
+    Object.assign({ fanType: termFt }, (termFt === 'upblast' || parsed.fanOnRoof) ? { curb: true } : {})));
+  if (!chain.length && parsed.headRun && head) chain.push(mk('duct', 'duct'));
+  chain.forEach((nd, i) => {
+    if (head){
+      if (i === 0 && parsed.headRun)
+        DuctCore.addEdge(state, head.id, nd.id, { orientation: parsed.headRun.orientation, lengthFt: parsed.headRun.lengthFt });
+      else
+        DuctCore.addEdge(state, head.id, nd.id, { orientation: (i === chain.length - 1 && termFt) ? 'vertical' : 'horizontal', lengthFt: null });
+    }
+    head = nd;
+  });
+  // plain-language preview of what the words drew — a tech reads this at a
+  // glance in the field, so no JSON, no field names, warnings in plain words
+  const previewEl = $('parsePreview');
+  previewEl.style.whiteSpace = 'pre-line';
+  const warnLines = parsed.warnings.map(w => '⚠ ' + w.replace(/"/g, ''));
+  if (!parsed.graph.nodes.length && !parsed.fan && !parsed.pcu && !parsed.inlineFan){
+    previewEl.textContent = ["Couldn't draw anything from those words."].concat(warnLines).join('\n');
+  } else {
+    const nodeById = {}, outsOf = {}, inCount = {};
+    state.nodes.forEach(n => nodeById[n.id] = n);
+    state.edges.forEach(e => { (outsOf[e.from] = outsOf[e.from] || []).push(e); inCount[e.to] = (inCount[e.to] || 0) + 1; });
+    const ft = v => (Math.round(v * 10) / 10) + ' ft';
+    const nodePhrase = n => {
+      const label = String(n.label || n.type).replace(/(\d)ft\b/g, '$1 ft');
+      if (n.type === 'elbow'){ const m = label.match(/^(\d+)(?: · (.+))?$/); return m ? m[1] + ' elbow' + (m[2] ? ' (' + m[2] + ')' : '') : label; }
+      if (n.type === 'tee'){ const m = label.match(/^merge(?: · (.+))?$/); return 'tee' + (m && m[1] ? ' (' + m[1] + ')' : ''); }
+      if (n.type === 'roof') return 'through the roof';
+      if (n.type === 'pcu') return 'PCU';
+      if (n.type === 'fan'){
+        if (n.fanType === 'inline') return 'inline fan';
+        if (!n.fanType || n.fanType === 'unknown') return 'fan';
+        return label + ' fan';
+      }
+      if (n.type === 'duct' && !inCount[n.id]) return 'duct stub';
+      return label;
+    };
+    const edgePhrase = e => {
+      if (e.lengthFt == null) return null;
+      if (e.orientation === 'vertical') return 'up ' + ft(e.lengthFt);
+      if (e.orientation === 'sloped') return ft(e.lengthFt) + ' sloped';
+      return ft(e.lengthFt) + ' horizontal';
+    };
+    // walk one flow path; stop at a merge (tee) — the trunk gets its own line
+    const walk = (start, prefix) => {
+      const parts = prefix ? [nodePhrase(prefix), nodePhrase(start)] : [nodePhrase(start)];
+      let cur = start, guard = 0;
+      while (guard++ < 200){
+        const outs = outsOf[cur.id] || [];
+        if (!outs.length) break;
+        const nxt = nodeById[outs[0].to];
+        if (!nxt) break;
+        const ep = edgePhrase(outs[0]);
+        if (ep) parts.push(ep);
+        // a plain duct joint between two runs adds nothing to the summary
+        if (!(nxt.type === 'duct' && inCount[nxt.id] && (outsOf[nxt.id] || []).length)) parts.push(nodePhrase(nxt));
+        cur = nxt;
+        if (inCount[cur.id] > 1) break;
+      }
+      return { line: parts.join(' → '), end: cur };
+    };
+    // branch starts: sources, plus children of a fan-out (hood -> L/R collars)
+    const starts = [];
+    state.nodes.forEach(n => {
+      if (!inCount[n.id]){
+        if ((outsOf[n.id] || []).length <= 1) starts.push({ node: n, prefix: null });
+      } else if (inCount[n.id] === 1){
+        const pe = state.edges.find(e => e.to === n.id);
+        const parent = pe && nodeById[pe.from];
+        if (parent && (outsOf[parent.id] || []).length > 1) starts.push({ node: n, prefix: parent });
+      }
+    });
+    const lines = [];
+    let trunkStart = null;
+    starts.forEach(s => {
+      const w = walk(s.node, s.prefix);
+      lines.push(w.line);
+      if (inCount[w.end.id] > 1 && (outsOf[w.end.id] || []).length) trunkStart = w.end;
+    });
+    if (trunkStart) lines.push(walk(trunkStart, null).line);
+    if (parsed.panelSpacing) lines.push('Access panels every ' + ft(parsed.panelSpacing) + '.');
+    else if (parsed.panels) lines.push('Access panels noted.');
+    previewEl.textContent = ['Drew: ' + lines[0]].concat(lines.slice(1), warnLines).join('\n');
+  }
   DuctCore.tidy(state);
   document.querySelector('[data-page="map"]').click();
   setTimeout(() => { sizeCanvas(); changed(); fitView(); }, 60);
@@ -1682,7 +2033,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 // ========== TUTORIAL ==========
 const STEPS = [
-  "Welcome to NEXUS Duct v2.1.1. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
+  "Welcome to NEXUS Duct v2.2.0. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
   "Start on SETUP. Enter the site name, address, AHJ, fan type, and the site / asset / fan IDs (a link like #site=…&fan=…&asset=… fills those in).",
   "Go to DESCRIBE. Type the run in plain language. The parser auto-corrects common terms and light misspellings so field notes still work.",
   "On SYSTEM MAP drop COLLARs (set L/R — facing the hood), a TEE / Y where they merge, ELBOWs, a PCU, ROOF PEN and a FAN (pick upblast, utility set, inline or industrial first). Link nodes with LINK A→B, or select A then B and CONNECT SELECTED. Flow always points to the fan.",
