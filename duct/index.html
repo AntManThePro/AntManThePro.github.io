@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png"/>
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/favicon-512.png"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
-<title>NEXUS Duct As-Built v2.3.0 — Field Kernel</title>
+<title>NEXUS Duct As-Built v2.3.1 — Field Kernel</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" integrity="sha384-KrOocIA+lZcNUz2MDavnT/FuX+CbTREJihUi0bp8QUSwhE2AkGTNpv2b7yMbBkx5" crossorigin="anonymous"></script>
 <style>
@@ -108,7 +108,7 @@
     <span class="chip" id="libChip">0 SITES</span>
     <span class="chip" id="scoreChip">COMPLIANCE —</span>
     <span class="chip warn">FIELD AS-BUILT ≠ PERMIT SET</span>
-    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.3.0</span>
+    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.3.1</span>
     <button class="chip" id="btnTutorial" style="cursor:pointer">▶ TUTORIAL</button>
   </div>
 
@@ -153,7 +153,7 @@
     <section class="card p-3 mb-3">
       <div class="text-xs tracking-widest text-cyan-300 mb-1">DESCRIBE THE RUN — WORDS DRAW THE MAP</div>
       <p class="text-[11px] text-[#7aa89a] mb-2">Type naturally. Auto-corrects common terms, synonyms, and light misspellings. "main hood 10ft then 40 feet of duct to the upblast" works.</p>
-      <textarea id="describe" aria-label="Describe the run" rows="4" placeholder="Example: Main line hood 12 ft, 30 feet horizontal, two story rise, then 8 ft to the upblast fan. Access panels every 12 ft."></textarea>
+      <textarea id="describe" aria-label="Describe the run" rows="4" placeholder="Example: Hood with left and right collars up 1 ft, each collar 3 ft vertical into a tee, 10 ft horizontal to an elbow, 20 ft vertical through the roof penetration, then 4 ft up to the upblast fan on its curb."></textarea>
       <div class="flex gap-2 mt-2 flex-wrap items-center">
         <button class="act" id="btnDescribe">DRAW FROM WORDS</button>
         <button class="demo-toggle" id="btnDemoToggle" aria-pressed="false"><span class="demo-badge">DEMO / SAMPLE</span> <span id="demoState">OFF</span></button>
@@ -334,7 +334,7 @@
 
 <script>
 // ========== DUCT CORE v2.1 (pure functions: graph, layout, sketch, migration, evidence) ==========
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const DuctCore = (() => {
   const MAP_VERSION = 2;
   const ORIENTS = ['horizontal','vertical','sloped'];
@@ -895,6 +895,10 @@ function parseDescribe(text){
     ['hoodLenAfter', new RegExp('\\b(?:canopy\\s+)?hood\\s+(' + NUM + ')\\s*' + UNIT + '\\b(?!\\s+(?:horizontal|vertical|rise|rises|slant|slanted|sloped|over|across|up|down)\\b)','g')],
     ['hoodLenBefore',new RegExp('\\b(' + NUM + ')\\s*' + UNIT + '\\s+(main|back|line|canopy)?\\s*hood\\b','g')],
     ['hoodPlain',    /\b(single\s+)?(?:canopy\s+)?hoods?\b/g],
+    ['collarPair',   /\b(left|right)\s+(?:and\s+)?(left|right)\s+(?:side\s+)?(?:duct\s+)?collars?\b/g],
+    ['eachCollar',   /\b(each|both)\s+(?:side\s+)?(?:duct\s+)?collars?\b/g],
+    ['collarTwo',    /\b(?:two|2)\s+(?:side\s+)?(?:duct\s+)?collars?\b/g],
+    ['each',         /\beach\b/g],
     ['collarAfter',  /\bcollar\s+in\s+the\s+(middle|center)\b/g],
     ['collar',       /\b(left|right|middle|center|single)?\s*(?:side\s+)?(?:duct\s+)?collars?\b/g],
     ['stories',      new RegExp('\\b(' + NUM + ')\\s+(?:story|stories)(?:\\s+vertical)?(?:\\s+rise)?\\b|\\b(' + NUM + ')\\s+vertical\\s+(?:story|stories)(?:\\s+rise)?\\b','g')],
@@ -903,14 +907,14 @@ function parseDescribe(text){
     ['runDirBefore', new RegExp('\\b(going\\s+up|going\\s+down|up|down|over|across|towards?|rises?|rising)\\s+(?:to\\s+)?(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\b','g')],
     ['runBare',      new RegExp('\\b(?:about\\s+)?(' + NUM + ')\\s*' + UNIT + '\\b','g')],
     ['elbow',        /\b(90|45)s\b|\b(90|45)\s+(?:degree\s+)?elbow\b|\belbow\b|\b90\b(?!\s*(?:ft|feet|foot|'))/g],
-    ['merge',        /\bmeet(?:s|ing)?\s+in\s+(?:the\s+)?middle\b|\bmerge[sd]?\b|\bjoining\b|\bjoins\b|\btie[sd]?\s+into\b|\bboth\s+collars\b|\bcome\s+together\b|\bwye\b|\btee\b/g],
+    ['merge',        /\bmeet(?:s|ing)?\s+in\s+(?:the\s+)?middle\b|\bmerge[sd]?\b|\bjoining\b|\bjoins\b|\btie[sd]?\s+into\b|\bcome\s+together\b|\bwye\b|\btee\b/g],
     ['fan',          /\b(large|big|small)?\s*(up\s?blast|utility\s+(?:set|fan)|industrial(?:\s+fan)?|inline\s+(?:exhaust\s+)?fan|inline\s+blower)\b/g],
     ['pcu',          /\bpcu\b|\bpollution\s+control\b/g],
     ['panels',       /\baccess\s+panels?\b|\bpanels?\b/g],
     ['sizeSq',       /\b(\d+)\s*x\s*(\d+)\s*(square|round)?\b/g],
     ['sizeIn',       /\b(\d+(?:\.\d+)?)\s*(?:inch|in)\s*(round|square)?\b/g],
-    ['roofThrough',  /\bthrough\s+(?:the\s+)?roof\b|\broof\s+penetration\b/g],
-    ['roofHint',     /\bon\s+(?:a\s+|the\s+)?(?:roof|curb)\b/g]
+    ['roofThrough',  /\bthrough\s+(?:the\s+)?roof(?:\s+penetration)?\b|\broof\s+penetration\b/g],
+    ['roofHint',     /\bon\s+(?:a\s+|the\s+|its\s+)?(?:roof|curb)\b/g]
   ];
   // ---- scan: earliest match wins, pattern order breaks ties, spans are consumed
   const events = [];
@@ -958,6 +962,33 @@ function parseDescribe(text){
         addHood({ kind:'hood', len: descNum(g[0]) || null, label: g[1] && g[1] !== 'canopy' ? cap(g[1]) : 'Main' }); break;
       case 'hoodPlain':
         if (!items.some(i => i.kind === 'hood')) items.push({ kind:'hood', len:null, label:'Main', plain:true });
+        break;
+      case 'collarPair': {
+        // "left and right collars" names BOTH branches at once — the runs that
+        // follow are shared by the pair until a side is singled out or they merge.
+        for (const side of [...new Set([g[0], g[1]])]) {
+          const reference = items.some(i => i.kind === 'collar' && !i.reference && i.side === side);
+          items.push({ kind:'collar', side, reference, pair:true });
+        }
+        break;
+      }
+      case 'eachCollar':
+      case 'collarTwo':
+        // "both collars" / "two collars" with none named yet declares the pair
+        // (sides unstated — left null, never invented); after collars are named
+        // it is a distributive marker like "each collar".
+        if (!items.some(i => i.kind === 'collar' && !i.reference)){
+          items.push({ kind:'collar', side:null, reference:false, pair:true });
+          items.push({ kind:'collar', side:null, reference:false, pair:true });
+          break;
+        }
+        items.push({ kind:'each' });
+        break;
+      case 'each':
+        // distributive marker: "collars each up 4 ft" — the segments after it
+        // belong to every branch. Bare "each" with no collars named yet
+        // ("panels each 12 ft") is not about branches; ignore it.
+        if (items.some(i => i.kind === 'collar' && !i.reference)) items.push({ kind:'each' });
         break;
       case 'collarAfter':
       case 'collar': {
@@ -1042,23 +1073,53 @@ function parseDescribe(text){
   seq.forEach((it, idx) => { if (it.kind === branchKind && !it.reference) lastStartIdx = idx; });
   const branches = [];
   const trunk = [];
-  let current = null, trunkMode = false;
+  const shared = [];           // segments narrated for every branch at once (pair / "each collar")
+  let current = null, trunkMode = false, sharedMode = false;
   seq.forEach((it, idx) => {
     if (it.kind === branchKind && !it.reference){
       current = { start: it, segments: [] };
       branches.push(current);
+      sharedMode = !!it.pair;  // a pair declared together shares what follows; a lone side owns its runs
     } else if (it.kind === 'merge'){
       if (idx > lastStartIdx) trunkMode = true;
+      sharedMode = false;
+    } else if (it.kind === 'each'){
+      if (!trunkMode){ shared.push(it); sharedMode = true; }
     } else if (it.kind === 'hood' || it.kind === 'collar'){
-      // parent/reference mention — no segment
+      // parent/reference mention — no segment; naming one side again singles
+      // that branch back out of shared narration ("...the left collar up 5")
+      if (!trunkMode && it.kind === 'collar' && it.reference && it.side){
+        const b = branches.find(x => x.start.side === it.side);
+        if (b){ current = b; sharedMode = false; }
+      }
     } else if (trunkMode){
       trunk.push(it);
+    } else if (sharedMode){
+      shared.push(it);
     } else if (current && !(branches.length >= 2 && idx > lastStartIdx && branches.every(b => !b.segments.length))){
       current.segments.push(it);
     } else {
       trunk.push(it);
     }
   });
+  if (shared.length && branches.length){
+    const eachAt = shared.findIndex(i => i.kind === 'each');
+    let hoodRun = null, sharedSegs = shared.filter(i => i.kind !== 'each');
+    if (eachAt >= 0){
+      const before = shared.slice(0, eachAt), after = shared.slice(eachAt + 1).filter(i => i.kind !== 'each');
+      // "collars up 1 ft, each collar 3 ft vertical into a tee": the lone run
+      // before "each" is the hood->collar rise; the each-run is collar->tee.
+      if (branchKind === 'collar' && before.length === 1 && before[0].kind === 'run' && after.length){
+        hoodRun = before[0]; sharedSegs = after;
+      }
+    }
+    for (const b of branches){
+      if (hoodRun && !b.hoodRun) b.hoodRun = hoodRun;
+      b.segments = b.segments.concat(sharedSegs);
+    }
+  } else if (shared.length){
+    trunk.unshift(...shared.filter(i => i.kind !== 'each'));
+  }
   if (branches.length === 1 && trunk.length){ branches[0].segments = trunk.concat(branches[0].segments); trunk.length = 0; }
   // ---- build the graph spec
   const nodes = out.graph.nodes, edges = out.graph.edges;
@@ -1126,7 +1187,7 @@ function parseDescribe(text){
     for (const b of branches){
       const collar = mkNode('collar', (b.start.side ? b.start.side + ' ' : '') + 'collar',
         { side: b.start.side === 'left' ? 'L' : b.start.side === 'right' ? 'R' : null });
-      link(hoodNodes[0].key, collar.key, null);
+      link(hoodNodes[0].key, collar.key, b.hoodRun || null);
       branchHeads.push(chain(collar.key, b.segments,
         b.start.side === 'left' ? 'L' : b.start.side === 'right' ? 'R' : null));
     }
@@ -1906,7 +1967,12 @@ $('btnDescribe').onclick = () => {
 };
 $('btnSample').onclick = () => {
   if (!state.demo) return;
-  $('describe').value = "Main line hood 12 ft, 40 feet horizontal, two stories vertical rise, then 10 ft to the upblast fan with access panels";
+  // Sample = the exact system the tour video shows: words filled in AND the
+  // matching drawing loaded, so sample, demo and video all show the same map.
+  $('describe').value = "Hood with left and right collars up 1 ft, each collar 3 ft vertical into a tee, 10 ft horizontal to an elbow, 20 ft vertical through the roof penetration, then 4 ft up to the upblast fan on its curb.";
+  pushHist(); loadInto(demoGraph()); state.demo = true; DuctCore.tidy(state); changed();
+  document.querySelector('[data-page="map"]').click();
+  setTimeout(() => { sizeCanvas(); changed(); fitView(); }, 60);
 };
 function renderPieces(){ $('pieceList').innerHTML = state.pieces.map(x => `${esc(x.type)} ${esc(x.len)}ft (${esc(x.panels)} panels)`).join('<br>'); }
 $('btnAddPiece').onclick = () => {
@@ -2055,7 +2121,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 // ========== TUTORIAL ==========
 const STEPS = [
-  "Welcome to NEXUS Duct v2.3.0. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
+  "Welcome to NEXUS Duct v2.3.1. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
   "Start on SETUP. Enter the site name, address, AHJ, fan type, and the site / asset / fan IDs (a link like #site=…&fan=…&asset=… fills those in).",
   "Go to DESCRIBE. Type the run in plain language. The parser auto-corrects common terms and light misspellings so field notes still work.",
   "On SYSTEM MAP drop COLLARs (set L/R — facing the hood), a TEE / Y where they merge, ELBOWs, a PCU, ROOF PEN and a FAN (pick upblast, utility set, inline or industrial first). Link nodes with LINK A→B, or select A then B and CONNECT SELECTED. Flow always points to the fan.",
@@ -2229,7 +2295,7 @@ async function runDuctSelfTest(){
     const u = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'c', type: 'collar' }, { id: 'u', type: 'fan', fanType: 'utility' }], edges: [] });
     C.addEdge(u, 'h', 'c', { orientation: 'vertical', lengthFt: 2 }); C.addEdge(u, 'c', 'u', { orientation: 'horizontal', lengthFt: 10 });
     C.tidy(u); if (!(C.node(u, 'u').y === C.node(u, 'c').y && C.node(u, 'u').y < C.node(u, 'h').y)) return 'utility set not level with its horizontal run';
-    // v2.3.0 regression (DoubleA phone screenshot): hood -40H-> 90 -24V-> duct -10H-> upblast must draw H runs level, no jogs
+    // v2.3.1 regression (DoubleA phone screenshot): hood -40H-> 90 -24V-> duct -10H-> upblast must draw H runs level, no jogs
     const w = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'e', type: 'elbow' }, { id: 'd', type: 'duct' }, { id: 'f', type: 'fan', fanType: 'upblast', curb: true }], edges: [] });
     C.addEdge(w, 'h', 'e', { orientation: 'horizontal', lengthFt: 40 }); C.addEdge(w, 'e', 'd', { orientation: 'vertical', lengthFt: 24 }); C.addEdge(w, 'd', 'f', { orientation: 'horizontal', lengthFt: 10 });
     C.tidy(w); const W = id => C.node(w, id);
@@ -2250,6 +2316,28 @@ async function runDuctSelfTest(){
     return (JSON.stringify(ev2.system.nodes[0].filterStages) === '[]' && ev2.system.nodes[0].serviceSide === null) ? true : 'empty PCU must export [] (nothing auto-filled)';
   });
 
+  T('words: sample sentence redraws the LOAD SAMPLE / video map (L+R collars, tee)', () => {
+    // The sample words and the sample drawing must be the same system:
+    // hood -> collar L/R (1 ft V) -> tee (3 ft V each) -> elbow (10 ft H)
+    // -> roof (20 ft V) -> upblast on curb (4 ft V). Parser graph carries
+    // everything up to the roof; headRun + fan are the roof->fan edge.
+    const sig = p => {
+      const by = {}; p.graph.nodes.forEach(n => by[n.key] = n.type + (n.side ? '(' + n.side + ')' : ''));
+      return p.graph.edges.map(e => by[e.from] + '-' + e.orientation[0].toUpperCase() + e.lengthFt + '->' + by[e.to]).sort().join(' ');
+    };
+    const p = parseDescribe('Hood with left and right collars up 1 ft, each collar 3 ft vertical into a tee, 10 ft horizontal to an elbow, 20 ft vertical through the roof penetration, then 4 ft up to the upblast fan on its curb.');
+    const want = ['collar(L)-V3->tee', 'collar(R)-V3->tee', 'elbow-V20->roof', 'hood-V1->collar(L)', 'hood-V1->collar(R)', 'tee-H10->elbow'].sort().join(' ');
+    if (sig(p) !== want) return 'edges ' + sig(p);
+    if (p.graph.nodes.length !== 6) return 'nodes ' + p.graph.nodes.map(n => n.type).join(',');
+    const head = p.graph.nodes.find(n => n.key === p.headKey);
+    if (!head || head.type !== 'roof' || !p.headRun || p.headRun.orientation !== 'vertical' || p.headRun.lengthFt !== 4) return 'roof->fan run ' + JSON.stringify(p.headRun);
+    if (p.fan !== 'upblast' || !p.fanOnRoof) return 'fan ' + p.fan + ' onRoof ' + p.fanOnRoof;
+    if (p.warnings.length) return 'warnings ' + p.warnings.join('; ');
+    // same phrasing, different numbers/side order — pattern, not a literal string
+    const q = parseDescribe('Hood with right and left collars up 2 ft, each collar 5 ft vertical into a tee, 6 ft horizontal to an elbow, 9 ft vertical through the roof, then 3 ft up to the upblast fan on its curb.');
+    const wantQ = ['collar(L)-V5->tee', 'collar(R)-V5->tee', 'elbow-V9->roof', 'hood-V2->collar(L)', 'hood-V2->collar(R)', 'tee-H6->elbow'].sort().join(' ');
+    return sig(q) === wantQ && q.headRun.lengthFt === 3 && !q.warnings.length ? true : 'variant edges ' + sig(q);
+  });
   T('URL hash: malformed % sequences never throw (raw fallback)', () => {
     const bad = ['#site=100%', '#site=%E0%A4%A', '#%&fan=F1', '#site=%zz&asset=A1', '#', '', null];
     for (const h of bad) C.parseHash(h);
