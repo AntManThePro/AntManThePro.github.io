@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png"/>
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/favicon-512.png"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
-<title>NEXUS Duct As-Built v2.2.1 — Field Kernel</title>
+<title>NEXUS Duct As-Built v2.2.2 — Field Kernel</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" integrity="sha384-KrOocIA+lZcNUz2MDavnT/FuX+CbTREJihUi0bp8QUSwhE2AkGTNpv2b7yMbBkx5" crossorigin="anonymous"></script>
 <style>
@@ -108,7 +108,7 @@
     <span class="chip" id="libChip">0 SITES</span>
     <span class="chip" id="scoreChip">COMPLIANCE —</span>
     <span class="chip warn">FIELD AS-BUILT ≠ PERMIT SET</span>
-    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.2.1</span>
+    <span class="chip" style="border-color:#60efff;color:#60efff">BUILD 2.2.2</span>
     <button class="chip" id="btnTutorial" style="cursor:pointer">▶ TUTORIAL</button>
   </div>
 
@@ -312,7 +312,7 @@
 
 <script>
 // ========== DUCT CORE v2.1 (pure functions: graph, layout, sketch, migration, evidence) ==========
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.2.2';
 const DuctCore = (() => {
   const MAP_VERSION = 2;
   const ORIENTS = ['horizontal','vertical','sloped'];
@@ -508,7 +508,8 @@ const DuctCore = (() => {
     });
     let maxY = -Infinity, minX = Infinity, minY = Infinity;
     pos.forEach((p, id) => { const n = node(g, id); if (n.type !== 'hood') maxY = Math.max(maxY, p.y); });
-    pos.forEach((p, id) => { const n = node(g, id); if (n.type === 'hood' && p.y <= maxY) p.y = maxY + 90; });
+    // v2.2.2: never push a hood below a horizontal first run — that offset jogged the H segment and put its label on a vertical leg
+    pos.forEach((p, id) => { const n = node(g, id); if (n.type === 'hood' && p.y <= maxY && !outs(g, id).some(e => e.orientation === 'horizontal')) p.y = maxY + 90; });
     let others = -Infinity; pos.forEach(p => { others = Math.max(others, p.y); });
     let ox = 0;
     g.nodes.forEach(n => { if (!pos.has(n.id)) { pos.set(n.id, { x: ox, y: (isFinite(others) ? others : 0) + 170 }); ox += 120; } });
@@ -518,7 +519,8 @@ const DuctCore = (() => {
     const notTerm = g.nodes.filter(n => !isTerminalFan(n) && linked.has(n.id));
     if (notTerm.length) {
       const topY = Math.min(...notTerm.map(n => n.y));
-      g.nodes.filter(n => isTerminalFan(n) && linked.has(n.id)).forEach(f => { if (f.y >= topY) f.y = topY - 110; });
+      // v2.2.2: never lift a fan above a horizontal last run — same jog/label defect at the top
+      g.nodes.filter(n => isTerminalFan(n) && linked.has(n.id)).forEach(f => { if (f.y >= topY && !ins(g, f.id).some(e => e.orientation === 'horizontal')) f.y = topY - 110; });
       const mY = Math.min(...g.nodes.map(n => n.y)); if (mY < 90) g.nodes.forEach(n => { n.y += 90 - mY; });
     }
     // a hood feeding several collars is drawn wide enough to sit under all of them
@@ -2031,7 +2033,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 // ========== TUTORIAL ==========
 const STEPS = [
-  "Welcome to NEXUS Duct v2.2.1. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
+  "Welcome to NEXUS Duct v2.2.2. This is the field as-built kernel for NFPA 96 §4.6.4. One fan path = one drawing, even with several hoods or collars.",
   "Start on SETUP. Enter the site name, address, AHJ, fan type, and the site / asset / fan IDs (a link like #site=…&fan=…&asset=… fills those in).",
   "Go to DESCRIBE. Type the run in plain language. The parser auto-corrects common terms and light misspellings so field notes still work.",
   "On SYSTEM MAP drop COLLARs (set L/R — facing the hood), a TEE / Y where they merge, ELBOWs, a PCU, ROOF PEN and a FAN (pick upblast, utility set, inline or industrial first). Link nodes with LINK A→B, or select A then B and CONNECT SELECTED. Flow always points to the fan.",
@@ -2201,7 +2203,12 @@ async function runDuctSelfTest(){
     if (N('p').y - N('i').y < 100) return 'PCU and inline fan too close';
     const u = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'c', type: 'collar' }, { id: 'u', type: 'fan', fanType: 'utility' }], edges: [] });
     C.addEdge(u, 'h', 'c', { orientation: 'vertical', lengthFt: 2 }); C.addEdge(u, 'c', 'u', { orientation: 'horizontal', lengthFt: 10 });
-    C.tidy(u); return (C.node(u, 'u').y < C.node(u, 'c').y && C.node(u, 'u').y < C.node(u, 'h').y) ? true : 'utility set not lifted to the top';
+    C.tidy(u); if (!(C.node(u, 'u').y === C.node(u, 'c').y && C.node(u, 'u').y < C.node(u, 'h').y)) return 'utility set not level with its horizontal run';
+    // v2.2.2 regression (DoubleA phone screenshot): hood -40H-> 90 -24V-> duct -10H-> upblast must draw H runs level, no jogs
+    const w = C.migrate({ nodes: [{ id: 'h', type: 'hood' }, { id: 'e', type: 'elbow' }, { id: 'd', type: 'duct' }, { id: 'f', type: 'fan', fanType: 'upblast', curb: true }], edges: [] });
+    C.addEdge(w, 'h', 'e', { orientation: 'horizontal', lengthFt: 40 }); C.addEdge(w, 'e', 'd', { orientation: 'vertical', lengthFt: 24 }); C.addEdge(w, 'd', 'f', { orientation: 'horizontal', lengthFt: 10 });
+    C.tidy(w); const W = id => C.node(w, id);
+    return (W('h').y === W('e').y && W('d').y === W('f').y && W('e').x === W('d').x) ? true : 'H runs jogged ' + w.nodes.map(n => n.id + ':' + n.x + ',' + n.y).join(' ');
   });
   T('export: PCU stages + service side, fan subtypes, inline never on a curb', () => {
     const g = chainSystem(); C.node(g, 'i').panelsBothSides = true; C.node(g, 'f').note = 'x';
