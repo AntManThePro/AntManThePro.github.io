@@ -23,7 +23,7 @@ header p{margin:4px 0 0;opacity:.75;font-size:12px}
 button,input[type=file]{background:#12261a;color:var(--g);border:1px solid var(--line);padding:8px 10px;font:inherit;cursor:pointer}
 button.on{background:var(--g);color:#000} label{font-size:12px;opacity:.8}
 #status{margin-left:auto;font-size:12px;color:var(--c)}
-main{display:flex;flex-direction:column;height:calc(100vh - 118px)}
+main{display:flex;flex-direction:column;height:calc(100vh - 134px)}
 @media(min-width:900px){main{flex-direction:row}}
 .pane{flex:1;display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--line)}
 .pane h3{margin:0;padding:6px 10px;font-size:11px;letter-spacing:.15em;color:var(--c)}
@@ -33,8 +33,8 @@ iframe{flex:1;width:100%;border:0;border-top:1px solid var(--line);background:#f
 </style>
 </head>
 <body>
-<header><img src="icon.svg" alt="" width="28" height="28" style="vertical-align:-7px;margin-right:6px"/><b>NEXUS EDITOR</b> · real-time, ours
-<p>No upload, no outside editor site, no account. Your code stays in this browser tab until you hit Download. Open a file from your device, edit, watch the preview update.</p></header>
+<header><img id="eggAnt" src="icon.svg" alt="" width="28" height="28" style="vertical-align:-7px;margin-right:6px;cursor:pointer;transition:transform .6s"/><b>NEXUS EDITOR</b> · real-time, ours
+<p>No upload, no outside editor site, no account. Your code stays in this browser tab until you hit Download. Open a file from your device, edit, watch the preview update.</p><p style="font-size:9px;opacity:.55;margin-top:2px">fine print: tap that little &lt;/&gt; icon up top three times and Lil Ant does a victory spin for DoubleA / AntMan. That's it. That's the whole feature. NEX•US — not perfect, just real.</p></header>
 <div class="toolbar">
 <input type="file" id="openFile" accept=".html,.htm,.txt"/>
 <input type="file" id="packFile" accept=".json" title="Optional: cctv-pack.json for multi-file apps like Eye"/>
@@ -95,6 +95,18 @@ frame.addEventListener('load',()=>{
 });
 code.value=document.getElementById('sampleBtn').onclick ? '' : '';
 note('Ready — nothing sent anywhere.');
+/* NEXUS-EDITOR-EGG: triple-tap the header icon. Harmless, local, edits nothing. */
+let eggTaps=0;
+document.getElementById('eggAnt').addEventListener('click',()=>{
+  eggTaps++;
+  if(eggTaps<3){ note('🐜 tap '+(3-eggTaps)+' more time'+(3-eggTaps===1?'':'s')+'… Lil Ant is stretching'); return; }
+  eggTaps=0;
+  const ic=document.getElementById('eggAnt');
+  ic.style.transform='rotate(360deg) scale(1.35)';
+  setTimeout(()=>{ic.style.transform='';},650);
+  log.textContent='🐜💨 Lil Ant victory lap complete. DoubleA / AntMan built this editor so your code never leaves the tab — the ant never leaves either. NEX•US, not perfect, just real.';
+  note('🐜 Egg found — no code was harmed, nothing sent anywhere');
+});
 </script>
 </body>
 </html>

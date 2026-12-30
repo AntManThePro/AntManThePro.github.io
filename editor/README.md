@@ -10,3 +10,5 @@ Real-time HTML editor, ours, local-first. No account, no upload, no outside edit
 Live: https://antmanthepro.github.io/editor/
 
 **Custom Icon**: Enhanced neon `</>` with live pink/yellow pulse, NEXUS green/cyan on dark. Optimized for home screen / PWA. See `icon.svg` and `manifest.webmanifest`.
+
+<small>fine print: tap the little `</>` icon in the header three times and Lil Ant does a victory spin for DoubleA / AntMan. That's the whole egg. NEX•US — not perfect, just real.</small>
